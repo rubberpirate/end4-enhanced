@@ -11,6 +11,8 @@ QtObject {
     readonly property int iconSize: 26
     readonly property int labelSize: 13
     readonly property int stagger: 25
+    readonly property int previewSize: 170
+    readonly property int wallpaperPillOffset: 220
     readonly property int searchWidth: 170
     readonly property int searchHeight: 40
     readonly property int searchIconSize: 20

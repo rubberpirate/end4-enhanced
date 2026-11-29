@@ -127,6 +127,16 @@ It doesn't need one — the launcher already does that job. Open the launcher (`
 Want to help? See [contributing.md](contributing.md) for the code layout, widget
 guidelines, and checks to run before sending a pull request.
 
+## Cheatsheet
+
+Press **Super + /** to open the cheatsheet, with **Keybinds** and **Typing test**
+tabs. Keybinds come from your active Hyprland configuration, including custom
+bindings. The typing test includes time, words, and zen modes, a keyboard preview,
+local word packs, settings, and score history. Escape closes a typing subpage
+before closing the sheet. The text uses readable sans-serif and monospace fonts
+with portable fallbacks; long keybind lists scroll without shrinking the text.
+The port is credited in [the cheatsheet notes](modules/ii/cheatsheet/THIRD_PARTY.md).
+
 ## 🙏 Credits
 
 Huge thanks to the people who made this possible:

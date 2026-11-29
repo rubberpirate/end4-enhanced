@@ -111,7 +111,7 @@ Singleton {
         {
             action: "wallpaper",
             execute: () => {
-                Wallpapers.toggleSelector();
+                Launcher.openWallpapers();
             }
         },
         {
@@ -473,7 +473,7 @@ Singleton {
                 type: Translation.tr("Action"),
                 iconName: "wallpaper",
                 iconType: LauncherSearchResult.IconType.Material,
-                execute: () => Wallpapers.toggleSelector()
+                execute: () => Launcher.openWallpapers()
             }));
         }
         const startsWithNumber = /^\d/.test(root.query);

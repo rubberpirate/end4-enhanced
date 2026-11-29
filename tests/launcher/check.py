@@ -21,9 +21,16 @@ with tempfile.TemporaryDirectory(prefix="end4-launcher-check-") as directory:
     configuration = json.loads((repo / "config/illogical-impulse/config.json").read_text())
     configuration["launcher"]["skin"] = args.skin
     (temp / "config/illogical-impulse/config.json").write_text(json.dumps(configuration))
+    wallpapers = temp / "wallpapers"
+    wallpapers.mkdir()
+    for index in range(12):
+        (wallpapers / f"wallpaper {index:02}.svg").write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="hsl({index * 25},60%,40%)"/></svg>'
+        )
     (temp / "shell.qml").symlink_to(Path(__file__).with_name("omnitrix.qml" if args.skin == "omnitrix" else "check.qml"))
     environment = os.environ | {
         "QT_QPA_PLATFORM": "wayland",
+        "LAUNCHER_TEST_WALLPAPERS": str(wallpapers),
         "XDG_CONFIG_HOME": str(temp / "config"),
         "XDG_STATE_HOME": str(temp / "state"),
         "XDG_CACHE_HOME": str(temp / "cache"),

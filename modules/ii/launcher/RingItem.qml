@@ -34,7 +34,7 @@ Item {
     property var shownEntry: null
     Component.onCompleted: shownEntry = entry
     function key(e) {
-        return e ? e.id || e.name : "";
+        return e ? e.id || e.path || e.name : "";
     }
 
     function sync() {
@@ -51,6 +51,8 @@ Item {
     }
 
     readonly property bool empty: shownEntry === null
+    readonly property bool isWallpaper: shownEntry?.kind === "wallpaper"
+    readonly property bool isTheme: shownEntry?.kind === "theme"
     readonly property bool systemIcon: shownEntry?.iconType === LauncherSearchResult.IconType.System
     readonly property bool textIcon: shownEntry?.iconType === LauncherSearchResult.IconType.Text
     readonly property real radians: (angle - 90) * Math.PI / 180
@@ -61,12 +63,12 @@ Item {
     y: parent.height / 2 + LauncherStyle.ringRadius * Math.sin(radians) - height / 2
 
     MaterialShape {
-        id: shape
+        id: tileShape
         anchors.horizontalCenter: parent.horizontalCenter
         width: LauncherStyle.itemSize
         height: LauncherStyle.itemSize
         shape: mouse.containsMouse && !root.empty ? MaterialShape.Shape.Cookie9Sided : root.shape
-        color: (root.selected ? Appearance.m3colors.m3primaryContainer : mouse.containsMouse ? Appearance.m3colors.m3surfaceContainerHighest : Appearance.m3colors.m3surfaceContainerHigh)
+        color: root.isTheme ? root.shownEntry.previewColor : (root.selected ? Appearance.m3colors.m3primaryContainer : mouse.containsMouse ? Appearance.m3colors.m3surfaceContainerHighest : Appearance.m3colors.m3surfaceContainerHigh)
         opacity: root.empty ? 0.25 : 1
 
         Behavior on color {
@@ -74,23 +76,30 @@ Item {
         }
     }
 
+    WallpaperArt {
+        anchors.fill: tileShape
+        sourcePath: root.isWallpaper ? root.shownEntry.path : ""
+        shape: tileShape.shape
+        visible: root.isWallpaper
+    }
+
     IconImage {
-        anchors.centerIn: shape
+        anchors.centerIn: tileShape
         implicitSize: LauncherStyle.iconSize
         source: root.systemIcon ? Quickshell.iconPath(root.shownEntry.iconName, true) : ""
         visible: source !== ""
     }
 
     MaterialSymbol {
-        anchors.centerIn: shape
-        visible: !root.empty && !root.systemIcon && !root.textIcon
+        anchors.centerIn: tileShape
+        visible: !root.empty && !root.systemIcon && !root.textIcon && !root.isWallpaper && !root.isTheme
         text: root.shownEntry?.iconName ?? ""
         color: root.selected ? Appearance.m3colors.m3onPrimaryContainer : Appearance.m3colors.m3onSurface
         iconSize: LauncherStyle.iconSize
     }
 
     StyledText {
-        anchors.centerIn: shape
+        anchors.centerIn: tileShape
         visible: root.textIcon
         text: root.shownEntry?.iconName ?? ""
         font.pixelSize: LauncherStyle.iconSize
@@ -107,7 +116,7 @@ Item {
 
     Text {
         id: label
-        anchors.top: shape.bottom
+        anchors.top: tileShape.bottom
         anchors.topMargin: LauncherStyle.labelGap
         anchors.horizontalCenter: parent.horizontalCenter
         width: parent.width

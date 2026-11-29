@@ -57,7 +57,18 @@ PanelWindow {
     property int cursor: 0
     property int turns: 0
     readonly property var results: Launcher.results
-    onResultsChanged: { cursor = 0; selected = 0; turns = 0; }
+    readonly property bool infinite: results.length > Launcher.slots
+    onResultsChanged: {
+        const current = Launcher.wallpaperMode ? results.findIndex(item => item.path === Config.options.background.wallpaperPath)
+            : Launcher.themeMode ? results.findIndex(item => item.scheme === ColorSchemes.current) : 0;
+        cursor = Math.max(0, current);
+        selected = infinite ? 0 : cursor;
+        turns = 0;
+    }
+    Connections {
+        target: Launcher
+        function onClearRequested() { input.text = ""; input.forceActiveFocus(); }
+    }
 
     property bool rushing: false
 
@@ -67,7 +78,7 @@ PanelWindow {
         if (results.length === 0) return;
         cursor = (cursor + delta + results.length) % results.length;
         const slots = Math.min(9, results.length);
-        selected = omnitrix ? ((selected + delta) % slots + slots) % slots : cursor;
+        selected = omnitrix ? ((selected + delta) % slots + slots) % slots : infinite ? (selected + delta + Launcher.slots) % Launcher.slots : cursor;
         turns += delta;
     }
 
@@ -95,7 +106,7 @@ PanelWindow {
 
     function beginOpen() {
         input.text = "";
-        Launcher.query = "";
+        Launcher.reset();
         selected = 0;
         cursor = 0;
         turns = 0;
@@ -191,6 +202,8 @@ PanelWindow {
         anchors.centerIn: parent
         intro: window.progress
         selected: window.omnitrix ? 0 : Math.min(window.selected, Launcher.slots - 1)
+        cursor: window.cursor
+        infinite: window.infinite
         rushing: window.rushing
     }
 
@@ -211,7 +224,7 @@ PanelWindow {
     Rectangle {
         id: pill
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: window.omnitrix ? 318 * window.skinScale : 0
+        anchors.verticalCenterOffset: window.omnitrix ? 318 * window.skinScale : ring.shownWall * LauncherStyle.wallpaperPillOffset
         width: LauncherStyle.searchHeight + ((window.omnitrix ? 248 : LauncherStyle.searchWidth) - LauncherStyle.searchHeight) * Math.max(0, Curves.back(window.pillT, LauncherStyle.overshoot))
         height: LauncherStyle.searchHeight
         scale: Math.min(1, window.pillT * 4) * (window.omnitrix ? window.skinScale : 1)
@@ -247,6 +260,7 @@ PanelWindow {
 
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_Escape) Launcher.close();
+                else if (event.key === Qt.Key_Backspace && input.text === "" && Launcher.picker !== "") { Launcher.picker = ""; input.text = ">"; }
                 else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) window.step(-1, event.isAutoRepeat);
                 else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down || event.key === Qt.Key_Tab) window.step(1, event.isAutoRepeat);
                 else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) Launcher.activate(window.results[window.cursor]);
@@ -259,7 +273,7 @@ PanelWindow {
             x: input.x
             anchors.verticalCenter: parent.verticalCenter
             visible: input.text === "" || input.text === ">"
-            text: input.text === ">" ? "> " + Translation.tr("Commands") : Translation.tr("Search")
+            text: Launcher.wallpaperMode ? Translation.tr("Wallpapers") : Launcher.themeMode ? Translation.tr("Themes") : input.text === ">" ? "> " + Translation.tr("Commands") : Translation.tr("Search")
             color: window.omnitrix ? "#adca94" : Appearance.m3colors.m3onSurfaceVariant
             opacity: input.opacity
             font: input.font

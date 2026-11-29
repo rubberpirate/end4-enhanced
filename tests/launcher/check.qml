@@ -32,12 +32,12 @@ ShellRoot {
     LauncherWindow { id: launcher }
     Overview {}
     LauncherButton { id: barButton; parent: launcher.contentItem; visible: false }
-    WallpaperSelector { id: wallpaperSelector }
 
     Timer {
         interval: 1200
         running: true
         onTriggered: {
+            Wallpapers.directory = "file://" + Quickshell.env("LAUNCHER_TEST_WALLPAPERS");
             Launcher.open();
             root.findItem(launcher.contentItem, item => item.objectName === "launcherWheel").enabled = false;
             root.check(Launcher.results.length > 0 && Launcher.results.length <= 8, "initial app results");
@@ -66,10 +66,13 @@ ShellRoot {
             const wallpaperAction = Launcher.results.find(e => e.name === input.text);
             root.check(wallpaperAction !== undefined, "wallpaper action exists");
             Launcher.activate(wallpaperAction);
-            root.check(GlobalStates.wallpaperSelectorOpen && !GlobalStates.launcherOpen, "wallpaper action opens chooser directly and closes launcher");
-            root.check(wallpaperSelector.reallyOpen, "wallpaper selector loads on launcher activation");
-            Wallpapers.toggleSelector();
-            root.check(!GlobalStates.wallpaperSelectorOpen, "wallpaper chooser toggles closed");
+            root.check(Launcher.wallpaperMode && GlobalStates.launcherOpen && !GlobalStates.wallpaperSelectorOpen, "wallpaper action stays inside launcher");
+            root.check(Launcher.results.length === 12, "inline picker exposes more than eight wallpapers");
+            launcher.step(-1, false);
+            root.check(launcher.cursor === 11, "inline wallpaper navigation wraps through full collection");
+            Launcher.query = "wallpaper 03";
+            root.check(Launcher.results.length === 1 && Launcher.results[0].path.endsWith("03.svg"), "inline picker filters wallpaper names");
+            Launcher.close();
             Launcher.open();
             input.text = ">";
             root.check(Launcher.results.length === 8 && Launcher.slots === 8, "eight commands including wallpaper");
@@ -80,8 +83,8 @@ ShellRoot {
             input.text = ">Wallpaper";
             root.check(Launcher.results.length === 1 && Launcher.results[0].iconName === "wallpaper", "fresh config includes Wallpaper command");
             Launcher.activate(Launcher.results[0]);
-            root.check(GlobalStates.wallpaperSelectorOpen, "Wallpaper command opens chooser");
-            Wallpapers.toggleSelector();
+            root.check(Launcher.wallpaperMode && GlobalStates.launcherOpen && !GlobalStates.wallpaperSelectorOpen, "Wallpaper command opens inline picker");
+            Launcher.close();
             Launcher.open();
             input.text = ">Settings";
             root.check(Launcher.results.length === 1, "command filtering");

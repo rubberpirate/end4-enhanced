@@ -60,6 +60,7 @@ python3 tests/launcher/check.py
 python3 tests/launcher/check.py --skin omnitrix
 python3 tests/battery/check.py
 python3 tests/desktop_widgets/check.py
+python3 tests/cheatsheet/check.py
 ```
 
 For icon-theme helpers, run:
