@@ -124,6 +124,9 @@ It doesn't need one — the launcher already does that job. Open the launcher (`
 
 ---
 
+Want to help? See [contributing.md](contributing.md) for the code layout, widget
+guidelines, and checks to run before sending a pull request.
+
 ## 🙏 Credits
 
 Huge thanks to the people who made this possible:

@@ -7,11 +7,12 @@ Rectangle {
     property bool blurred: Config.options.background.widgets.blurWidgets
     property bool shadowed: Config.options.background.widgets.shadow
     property color tint: Appearance.colors.colLayer1
+    property color solidColor: Appearance.colors.colPrimaryContainer
     property real tintOpacity: 0.55
     property bool glass: true
 
     radius: Appearance.rounding?.verylarge ?? 30
-    color: glass && Config.options.background.widgets.glass.enable ? "transparent" : Appearance.colors.colPrimaryContainer
+    color: blurred || (glass && Config.options.background.widgets.glass.enable) ? "transparent" : solidColor
 
     StyledRectangularShadow {
         target: root

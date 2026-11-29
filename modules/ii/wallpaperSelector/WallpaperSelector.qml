@@ -39,6 +39,7 @@ Scope {
 
         sourceComponent: PanelWindow {
             id: panelWindow
+            screen: Quickshell.screens.find(s => s.name === WM.focusedMonitor?.name) ?? Quickshell.screens[0]
             readonly property var monitor: WM.monitorFor(panelWindow.screen)
             property bool monitorIsFocused: WM.compositor === "hyprland"
                 ? (Hyprland.focusedMonitor?.name == monitor?.name)
@@ -119,11 +120,7 @@ Scope {
     }
 
     function toggleWallpaperSelector() {
-        if (Config.options.wallpaperSelector.useSystemFileDialog) {
-            Wallpapers.openFallbackPicker(Appearance.m3colors.darkmode);
-            return;
-        }
-        GlobalStates.wallpaperSelectorOpen = !GlobalStates.wallpaperSelectorOpen
+        Wallpapers.toggleSelector();
     }
 
     IpcHandler {

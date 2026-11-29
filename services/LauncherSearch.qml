@@ -111,7 +111,7 @@ Singleton {
         {
             action: "wallpaper",
             execute: () => {
-                Hyprland.dispatch(`hl.dsp.global("quickshell:wallpaperSelectorToggle")`)
+                Wallpapers.toggleSelector();
             }
         },
         {
@@ -464,6 +464,18 @@ Singleton {
 
         //////// Prioritized by prefix /////////
         let result = [];
+        // Keep the picker discoverable with either settings style and on any machine.
+        const wallpaperQuery = root.query.trim().toLowerCase();
+        if (wallpaperQuery.length > 0 && ["wallpaper", Translation.tr("Wallpaper").toLowerCase()].some(name => name.startsWith(wallpaperQuery))) {
+            result.push(resultComp.createObject(null, {
+                name: Translation.tr("Wallpaper"),
+                verb: Translation.tr("Choose"),
+                type: Translation.tr("Action"),
+                iconName: "wallpaper",
+                iconType: LauncherSearchResult.IconType.Material,
+                execute: () => Wallpapers.toggleSelector()
+            }));
+        }
         const startsWithNumber = /^\d/.test(root.query);
         const startsWithMathPrefix = root.query.startsWith(Config.options.search.prefix.math);
         const startsWithShellCommandPrefix = root.query.startsWith(Config.options.search.prefix.shellCommand);

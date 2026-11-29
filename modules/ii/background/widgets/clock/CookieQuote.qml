@@ -1,36 +1,27 @@
 import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
-import Qt5Compat.GraphicalEffects
 
 
 Item {
     id: root
+    required property var widget
 
     readonly property string quoteText: Config.options.background.widgets.clock.quote.text
 
     implicitWidth: quoteBox.implicitWidth
     implicitHeight: quoteBox.implicitHeight
 
-    DropShadow {
-        source: quoteBox 
-        anchors.fill: quoteBox
-        horizontalOffset: 0
-        verticalOffset: 2
-        radius: 12
-        samples: radius * 2 + 1
-        color: Appearance.colors.colShadow
-        transparentBorder: true
-    }
-    
-    Rectangle {
+    WidgetCard {
         id: quoteBox
+        widget: root.widget
         y: Config.options.background.widgets.clock.style === "pixel" && Config.options.background.widgets.clock.pixel.orientation === "horizontal" ? -26 : 0
         x: Config.options.background.widgets.clock.style === "pixel" && Config.options.background.widgets.clock.pixel.orientation === "horizontal" ? -20 : 0
         implicitWidth: quoteRow.implicitWidth + 8 * 2
         implicitHeight: quoteRow.implicitHeight + 4 * 2
         radius: Appearance.rounding.small
-        color: Appearance.colors.colSecondaryContainer
+        solidColor: Appearance.colors.colSecondaryContainer
+        tint: solidColor
 
         Row {
             id: quoteRow

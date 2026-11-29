@@ -8,6 +8,8 @@ Tap **Super**, or click the bar/dock launcher button. Type to search; use arrows
 
 **Super+Tab** still opens the workspace overview. Clipboard and emoji shortcuts keep the existing search UI. The `search open/toggle/close` IPC commands open/toggle/close the app launcher; `search workspacesToggle` opens the overview. The launcher also exposes its own `launcher open/toggle/close` IPC target.
 
+Type `wallpaper` to find the wallpaper chooser with either dashboard or default settings. The `/wallpaper` action (or your configured action prefix) opens it directly, without dispatching a compositor shortcut. The chooser opens on the focused monitor and respects the system file dialog setting. Wallpaper collections are local to each device; set their folder under **Settings → Interface → Wallpaper selector**.
+
 Run `python3 tests/launcher/check.py` in a running Wayland session for an isolated runtime check. It briefly shows the launcher, uses temporary configuration and state, and exits automatically. It checks application search, command filtering, navigation, result swapping, open/close reversal, and overview exclusion without executing applications or session actions.
 
 Run `python3 tests/launcher/check.py --skin omnitrix` to check full-catalog navigation, neighbor ordering, wraparound, searching, switching skins while open, focus, and center activation of the isolated Settings command. Set `LAUNCHER_CHECK_IMAGE=/tmp/omnitrix.png` for a preview capture.

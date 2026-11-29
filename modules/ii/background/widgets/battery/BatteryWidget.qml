@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Shapes
 import QtQuick.Effects
+import Qt5Compat.GraphicalEffects
 import Quickshell.Services.UPower
 import qs.modules.ii.background.widgets
 import qs.modules.common
@@ -82,7 +83,20 @@ AbstractBackgroundWidget {
         id: body
         anchors.fill: parent
         shape: MaterialShape.Shape.Cookie12Sided
-        color: Qt.alpha(Appearance.m3colors.m3secondaryContainer, 0.72)
+        color: Config.options.background.widgets.blurWidgets ? "transparent" : Qt.alpha(Appearance.m3colors.m3secondaryContainer, 0.72)
+    }
+
+    FastBlurred {
+        anchors.fill: parent
+        blurSource: root.wallpaperItem
+        tint: Appearance.m3colors.m3secondaryContainer
+        tintOpacity: 0.55
+        trackX: root.x
+        trackY: root.y
+        visible: Config.options.background.widgets.blurWidgets
+        layer.effect: OpacityMask {
+            maskSource: lightMask
+        }
     }
 
     Rectangle {

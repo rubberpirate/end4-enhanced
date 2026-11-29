@@ -81,6 +81,7 @@ AbstractBackgroundWidget {
             shown: root.clockStyle === "daily" && (root.shouldShow)
             fade: false
             sourceComponent: DailyClock {
+                widget: root
                 colText: root.resolvedClockColor
             }
         }
@@ -101,7 +102,7 @@ AbstractBackgroundWidget {
             id: quoteLoader
             anchors.horizontalCenter: parent.horizontalCenter
             shown: Config.options.background.widgets.clock.quote.enable && (root.clockStyle === "pixel" || root.clockStyle === "cookie") && Config.options.background.widgets.clock.quote.text !== "" && root.shouldShow
-            sourceComponent: CookieQuote {}
+            sourceComponent: CookieQuote { widget: root }
         }
 
         StatusRow {
@@ -113,13 +114,12 @@ AbstractBackgroundWidget {
         id: statusText
         implicitHeight: statusTextBg.implicitHeight
         implicitWidth: statusTextBg.implicitWidth
-        StyledRectangularShadow {
-            target: statusTextBg
-            visible: statusTextBg.visible && root.clockStyle === "cookie"
-            opacity: statusTextBg.opacity
-        }
-        Rectangle {
+        WidgetCard {
             id: statusTextBg
+            widget: root
+            blurred: Config.options.background.widgets.blurWidgets && root.clockStyle === "cookie"
+            glass: root.clockStyle === "cookie"
+            shadowed: Config.options.background.widgets.shadow && root.clockStyle === "cookie"
             anchors.centerIn: parent
             clip: true
             opacity: (safetyStatusText.shown || lockStatusText.shown) ? 1 : 0
@@ -127,7 +127,8 @@ AbstractBackgroundWidget {
             implicitHeight: statusTextRow.implicitHeight + 5 * 2
             implicitWidth: statusTextRow.implicitWidth + 5 * 2
             radius: Appearance.rounding.small
-            color: ColorUtils.transparentize(Appearance.colors.colSecondaryContainer, root.clockStyle === "cookie" ? 0 : 1)
+            solidColor: ColorUtils.transparentize(Appearance.colors.colSecondaryContainer, root.clockStyle === "cookie" ? 0 : 1)
+            tint: Appearance.colors.colSecondaryContainer
 
             Behavior on implicitWidth {
                 animation: Appearance.animation.elementResize.numberAnimation.createObject(this)

@@ -92,16 +92,13 @@ AbstractBackgroundWidget {
         }
     }
 
-    Rectangle {
+    WidgetCard {
         id: card
+        widget: root
         anchors.fill: parent
         radius: Appearance.rounding?.verylarge ?? 24
-        color: Appearance.colors.colLayer0
-
-        StyledRectangularShadow {
-            target: card
-            z: -2
-        }
+        solidColor: Appearance.colors.colLayer0
+        tint: solidColor
 
         // Layout for 2x2 Square mode (Material 3 Android Wellbeing style)
         ColumnLayout {

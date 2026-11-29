@@ -8,6 +8,7 @@ import QtQuick.Layouts
 
 Item {
     id: root
+    required property var widget
 
     property color colText: Appearance.colors.colOnSurface
     readonly property string variant: Config.options.background.widgets.clock.daily.variant
@@ -57,11 +58,14 @@ Item {
         padding: 10
     }
 
-    component TimePill: Rectangle {
+    component TimePill: WidgetCard {
+        widget: root.widget
+        shadowed: false
         implicitWidth: timeLabel.implicitWidth + 56
         implicitHeight: 52
         radius: height / 2
-        color: Appearance.colors.colSecondaryContainer
+        solidColor: Appearance.colors.colSecondaryContainer
+        tint: solidColor
         StyledText {
             id: timeLabel
             anchors.centerIn: parent
@@ -244,11 +248,14 @@ Item {
                     family: "cursive"
                 }
             }
-            Rectangle {
+            WidgetCard {
+                widget: root.widget
+                shadowed: false
                 implicitWidth: dateLabel.implicitWidth + 28
                 implicitHeight: 32
                 radius: Appearance.rounding.small
-                color: Appearance.colors.colSecondaryContainer
+                solidColor: Appearance.colors.colSecondaryContainer
+                tint: solidColor
                 StyledText {
                     id: dateLabel
                     anchors.centerIn: parent
@@ -269,11 +276,14 @@ Item {
 
     Component {
         id: bold
-        Rectangle {
+        WidgetCard {
+            widget: root.widget
             implicitWidth: 300
             implicitHeight: boldColumn.implicitHeight + 48
             radius: Appearance.rounding.verylarge
-            color: Appearance.colors.colPrimary
+            solidColor: Appearance.colors.colPrimary
+            tint: solidColor
+            tintOpacity: 0.8
             ColumnLayout {
                 id: boldColumn
                 anchors {

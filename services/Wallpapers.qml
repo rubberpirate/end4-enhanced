@@ -1,3 +1,4 @@
+import qs
 import qs.modules.common
 import qs.modules.common.models
 import qs.modules.common.functions
@@ -46,6 +47,15 @@ Singleton {
     signal thumbnailGeneratedFile(filePath: string)
 
     function load () {} // For forcing initialization
+
+    function toggleSelector() {
+        if (Config.options.wallpaperSelector.useSystemFileDialog) {
+            openFallbackPicker(Appearance.m3colors.darkmode);
+            return;
+        }
+        GlobalStates.wallpaperSelectorTarget = "wallpaper";
+        GlobalStates.wallpaperSelectorOpen = !GlobalStates.wallpaperSelectorOpen;
+    }
 
     function startPreview(path) {
         if (!path || path.length === 0) return;

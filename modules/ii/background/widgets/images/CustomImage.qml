@@ -54,7 +54,7 @@ AbstractBackgroundWidget {
             id: imageShape
             anchors.fill: parent
             z: 0
-            color: Appearance.colors.colPrimaryContainer
+            color: Config.options.background.widgets.blurWidgets ? "transparent" : Appearance.colors.colPrimaryContainer
             shape: root.shapeType
 
             layer.enabled: true
@@ -64,6 +64,17 @@ AbstractBackgroundWidget {
                     height: imageShape.height
                     shape: root.shapeType
                 }
+            }
+
+            FastBlurred {
+                anchors.fill: parent
+                blurSource: root.wallpaperItem
+                cardRadius: 0
+                tint: Appearance.colors.colPrimaryContainer
+                tintOpacity: 0.55
+                trackX: root.x
+                trackY: root.y
+                visible: Config.options.background.widgets.blurWidgets
             }
 
             StyledImage {

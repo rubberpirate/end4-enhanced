@@ -38,7 +38,7 @@ AbstractBackgroundWidget {
         implicitWidth: root.cardWidth
         implicitHeight: root.cardHeight
         widget: root
-        color: timerCard.bgColor
+        solidColor: timerCard.bgColor
 
         MouseArea {
             anchors.fill: parent

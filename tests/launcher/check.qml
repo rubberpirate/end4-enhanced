@@ -5,6 +5,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.ii.launcher
 import qs.modules.ii.overview
+import qs.modules.ii.wallpaperSelector
 
 ShellRoot {
     id: root
@@ -29,6 +30,7 @@ ShellRoot {
 
     LauncherWindow { id: launcher }
     Overview {}
+    WallpaperSelector { id: wallpaperSelector }
 
     Timer {
         interval: 1200
@@ -50,6 +52,23 @@ ShellRoot {
             root.check(input !== null && input.activeFocus, "search input has keyboard focus");
             input.text = root.firstApp.name;
             root.check(Launcher.results.some(e => e.id === root.firstApp.id), "typing finds app");
+            const previousStyle = Config.options.settings.style;
+            Config.options.wallpaperSelector.useSystemFileDialog = false;
+            for (const style of ["dashboard", "default"]) {
+                Config.options.settings.style = style;
+                input.text = "wallpaper";
+                root.check(Launcher.results[0]?.iconName === "wallpaper", "wallpaper chooser is discoverable with " + style + " settings");
+            }
+            Config.options.settings.style = previousStyle;
+            input.text = Config.options.search.prefix.action + "wallpaper";
+            const wallpaperAction = Launcher.results.find(e => e.name === input.text);
+            root.check(wallpaperAction !== undefined, "wallpaper action exists");
+            Launcher.activate(wallpaperAction);
+            root.check(GlobalStates.wallpaperSelectorOpen && !GlobalStates.launcherOpen, "wallpaper action opens chooser directly and closes launcher");
+            root.check(wallpaperSelector.reallyOpen, "wallpaper selector loads on launcher activation");
+            Wallpapers.toggleSelector();
+            root.check(!GlobalStates.wallpaperSelectorOpen, "wallpaper chooser toggles closed");
+            Launcher.open();
             input.text = ">";
             root.check(Launcher.results.length === 7 && Launcher.slots === 7, "seven commands");
             launcher.step(-1, false);
@@ -62,12 +81,12 @@ ShellRoot {
     }
 
     Timer {
-        interval: 3200
+        interval: 4200
         running: true
         onTriggered: {
             const top = root.findItem(launcher.contentItem, item => item.shownEntry !== undefined && item.selected);
             root.check(top?.shownEntry?.name === Launcher.results[0]?.name, "same-slot result swaps update label and action");
-            root.check(top?.scale === 1, "result swap returns icons to full size");
+            root.check(top?.scale === 1, "result swap returns icons to full size: " + top?.scale);
             Launcher.query = ">no-such-command";
             launcher.step(1, false);
             root.check(Launcher.results.length === 0, "empty command results");

@@ -128,16 +128,13 @@ AbstractBackgroundWidget {
         refreshDevices();
     }
 
-    Rectangle {
+    WidgetCard {
         id: card
+        widget: root
         anchors.fill: parent
         radius: Appearance.rounding?.verylarge ?? 24
-        color: Appearance.colors.colLayer0
-
-        StyledRectangularShadow {
-            target: card
-            z: -2
-        }
+        solidColor: Appearance.colors.colLayer0
+        tint: solidColor
 
         // Layout for 2x2 Mode (Android M3 Vertical Rows List style)
         ColumnLayout {

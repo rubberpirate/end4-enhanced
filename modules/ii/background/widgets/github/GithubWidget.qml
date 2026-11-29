@@ -146,16 +146,11 @@ AbstractBackgroundWidget {
         onTriggered: fetchContributions()
     }
 
-    Rectangle {
+    WidgetCard {
         id: card
+        widget: root
         anchors.fill: parent
         radius: Appearance.rounding?.verylarge ?? 30
-        color: Appearance.colors.colPrimaryContainer
-
-        StyledRectangularShadow {
-            target: card
-            z: -2
-        }
 
         ColumnLayout {
             anchors {
