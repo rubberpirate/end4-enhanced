@@ -116,7 +116,7 @@ The base config includes a scalloped battery widget with an animated charge ring
 
 Open the launcher (`SUPER`) and type `<` — it'll show you the configured keybinds. Use arrows, Tab, or the mouse wheel to rotate the results, then press Enter to activate one.
 
-The app launcher uses Nebula's animated clover layout. Type `>` for session commands and settings. `SUPER + Tab` opens the workspace overview; clipboard and emoji shortcuts keep their existing search panels. See the [launcher notes](modules/ii/launcher/README.md) for attribution and runtime checks.
+The app launcher uses Nebula's animated clover layout. Type `>` for Wallpaper, session commands, and settings. Enable **Settings → Interface → App launcher → Use old app launcher** to restore the original launcher, including the top-bar and dock buttons. `SUPER + Tab` opens the workspace overview; clipboard and emoji shortcuts keep their existing search panels. See the [launcher notes](modules/ii/launcher/README.md) for attribution and runtime checks.
 
 ### Why doesn't Settings have a search bar?
 

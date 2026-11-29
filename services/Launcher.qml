@@ -13,7 +13,7 @@ Singleton {
     id: root
 
     readonly property int appSlots: 8
-    readonly property int commandSlots: 7
+    readonly property int commandSlots: commands.length
     property string query: ""
     readonly property bool commandMode: query.startsWith(">")
     readonly property int slots: commandMode ? commandSlots : appSlots
@@ -21,6 +21,7 @@ Singleton {
     readonly property var apps: AppSearch.list.filter(e => !e.noDisplay).sort((a, b) => a.name.localeCompare(b.name))
     readonly property var commands: [
         { name: Translation.tr("Theme"), iconName: "palette", execute: () => GlobalStates.openSettingsAt("interface", Translation.tr("Color Schemes")) },
+        { name: Translation.tr("Wallpaper"), iconName: "wallpaper", execute: () => Wallpapers.toggleSelector() },
         { name: Translation.tr("Settings"), iconName: "settings", execute: () => GlobalStates.settingsOpen = true },
         { name: Translation.tr("Lock"), iconName: "lock", execute: () => Session.lock() },
         { name: Translation.tr("Sleep"), iconName: "bedtime", execute: () => Session.suspend() },
@@ -54,9 +55,9 @@ Singleton {
         }));
     }
 
-    function close() { GlobalStates.launcherOpen = false; }
-    function open() { GlobalStates.launcherOpen = true; }
-    function toggle() { GlobalStates.launcherOpen = !GlobalStates.launcherOpen; }
+    function close() { GlobalStates.closeAppLauncher(); }
+    function open() { GlobalStates.openAppLauncher(); }
+    function toggle() { GlobalStates.toggleAppLauncher(); }
 
     function activate(item) {
         if (!item) return;

@@ -618,10 +618,17 @@ ContentPage {
             title: Translation.tr("App launcher")
 
             GroupedList {
+                ConfigSwitch {
+                    buttonIcon: "search"
+                    text: Translation.tr("Use old app launcher")
+                    checked: Config.options.launcher.useLegacy
+                    onCheckedChanged: Config.options.launcher.useLegacy = checked
+                }
                 ConfigComboBox {
                     buttonIcon: "palette"
                     text: Translation.tr("Launcher skin")
                     description: Translation.tr("Choose the clover or Ben 10 Omnitrix dial")
+                    enabled: !Config.options.launcher.useLegacy
                     currentValue: Config.options.launcher.skin
                     onSelected: newValue => Config.options.launcher.skin = newValue
                     model: [

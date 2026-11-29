@@ -25,10 +25,31 @@ Singleton {
     property bool overviewOpen: false
     property bool launcherOpen: false
     onLauncherOpenChanged: {
-        if (launcherOpen) overviewOpen = false;
+        if (!launcherOpen) return;
+        if (Config.options.launcher.useLegacy) {
+            launcherOpen = false;
+            overviewOpen = true;
+        } else overviewOpen = false;
     }
     onOverviewOpenChanged: {
         if (overviewOpen) launcherOpen = false;
+    }
+    function openAppLauncher() {
+        if (Config.options.launcher.useLegacy) overviewOpen = true;
+        else launcherOpen = true;
+    }
+    function toggleAppLauncher() {
+        if (Config.options.launcher.useLegacy) overviewOpen = !overviewOpen;
+        else launcherOpen = !launcherOpen;
+    }
+    function closeAppLauncher() {
+        launcherOpen = false;
+        if (Config.options.launcher.useLegacy) overviewOpen = false;
+    }
+    readonly property bool legacyLauncher: Config.options.launcher.useLegacy
+    onLegacyLauncherChanged: {
+        launcherOpen = false;
+        overviewOpen = false;
     }
     property bool regionSelectorOpen: false
     property bool searchOpen: false

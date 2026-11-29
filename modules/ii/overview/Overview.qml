@@ -198,7 +198,7 @@ Scope {
         target: "search"
 
         function toggle() {
-            GlobalStates.launcherOpen = !GlobalStates.launcherOpen;
+            GlobalStates.toggleAppLauncher();
         }
         function workspacesToggle() {
             GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
@@ -208,7 +208,7 @@ Scope {
             GlobalStates.launcherOpen = false;
         }
         function open() {
-            GlobalStates.launcherOpen = true;
+            GlobalStates.openAppLauncher();
         }
         function toggleReleaseInterrupt() {
             GlobalStates.superReleaseMightTrigger = false;
@@ -223,7 +223,7 @@ Scope {
         description: "Toggles search on press"
 
         onPressed: {
-            GlobalStates.launcherOpen = !GlobalStates.launcherOpen;
+            GlobalStates.toggleAppLauncher();
         }
     }
     CompositorGlobalShortcut {
@@ -255,7 +255,7 @@ Scope {
                 GlobalStates.superReleaseMightTrigger = true;
                 return;
             }
-            GlobalStates.launcherOpen = !GlobalStates.launcherOpen;
+            GlobalStates.toggleAppLauncher();
         }
     }
     CompositorGlobalShortcut {

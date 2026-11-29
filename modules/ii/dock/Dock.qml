@@ -320,7 +320,7 @@ Scope {
                             }
 
                             DockAppsButton {
-                                onClicked: GlobalStates.launcherOpen = !GlobalStates.launcherOpen
+                                onClicked: GlobalStates.toggleAppLauncher()
                             }
                         }
                     }

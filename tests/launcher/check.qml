@@ -3,6 +3,7 @@ import Quickshell
 import qs
 import qs.services
 import qs.modules.common
+import qs.modules.ii.bar
 import qs.modules.ii.launcher
 import qs.modules.ii.overview
 import qs.modules.ii.wallpaperSelector
@@ -30,6 +31,7 @@ ShellRoot {
 
     LauncherWindow { id: launcher }
     Overview {}
+    LauncherButton { id: barButton; parent: launcher.contentItem; visible: false }
     WallpaperSelector { id: wallpaperSelector }
 
     Timer {
@@ -70,11 +72,17 @@ ShellRoot {
             root.check(!GlobalStates.wallpaperSelectorOpen, "wallpaper chooser toggles closed");
             Launcher.open();
             input.text = ">";
-            root.check(Launcher.results.length === 7 && Launcher.slots === 7, "seven commands");
+            root.check(Launcher.results.length === 8 && Launcher.slots === 8, "eight commands including wallpaper");
             launcher.step(-1, false);
-            root.check(launcher.cursor === 6, "reverse navigation wraps");
+            root.check(launcher.cursor === 7, "reverse navigation wraps");
             launcher.step(1, false);
             root.check(launcher.cursor === 0, "forward navigation wraps");
+            input.text = ">Wallpaper";
+            root.check(Launcher.results.length === 1 && Launcher.results[0].iconName === "wallpaper", "fresh config includes Wallpaper command");
+            Launcher.activate(Launcher.results[0]);
+            root.check(GlobalStates.wallpaperSelectorOpen, "Wallpaper command opens chooser");
+            Wallpapers.toggleSelector();
+            Launcher.open();
             input.text = ">Settings";
             root.check(Launcher.results.length === 1, "command filtering");
         }
@@ -123,6 +131,22 @@ ShellRoot {
         interval: 700
         onTriggered: {
             root.check(!launcher.visible && launcher.progress === 0, "close animation ends and window hides");
+            Config.options.launcher.useLegacy = true;
+            barButton.click();
+            root.check(GlobalStates.overviewOpen && !GlobalStates.launcherOpen && barButton.toggled, "top-bar button opens old launcher and reflects state");
+            barButton.click();
+            root.check(!GlobalStates.overviewOpen, "top-bar button toggles old launcher closed");
+            Launcher.open();
+            root.check(GlobalStates.overviewOpen && !GlobalStates.launcherOpen, "launcher IPC controller respects old launcher setting");
+            Launcher.close();
+            root.check(!GlobalStates.overviewOpen, "old launcher closes through controller");
+            GlobalStates.toggleAppLauncher();
+            root.check(GlobalStates.overviewOpen, "keyboard and dock route opens old launcher");
+            Config.options.launcher.useLegacy = false;
+            root.check(!GlobalStates.overviewOpen, "changing launcher closes previous UI");
+            barButton.click();
+            root.check(GlobalStates.launcherOpen && !GlobalStates.overviewOpen && barButton.toggled, "top-bar button returns to Clover");
+            Launcher.close();
             if (!root.failed) console.log("LAUNCHER CHECK PASSED");
             Qt.quit();
         }

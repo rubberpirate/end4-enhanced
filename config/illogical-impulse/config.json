@@ -418,6 +418,7 @@
         "ui": "auto"
     },
     "launcher": {
+        "useLegacy": false,
         "skin": "clover",
         "pinnedApps": [
             "org.kde.dolphin",
