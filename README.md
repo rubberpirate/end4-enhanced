@@ -64,7 +64,7 @@ Share your whole desktop with one button, or try someone else's in a click.
 cd ~/.config/quickshell/
 git clone https://github.com/rubberpirate/end4-enhanced
 killall qs 2>/dev/null; qs -c end4-enhanced > /dev/null 2>&1 & disown
-cp -r end4-enhanced/config/hypr/ ~/.config/
+cp -rf end4-enhanced/config/hypr/ ~/.config/
 ```
 
 ### 🔧 Set as your default shell (optional)
