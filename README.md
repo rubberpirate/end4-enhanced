@@ -1,13 +1,8 @@
-
-
-
-
 <div align="center">
 
-# 💠 end4-pC
+# 💠 end4-enhanced
 
-**A personal fork of [illogical-impulse](https://github.com/end-4/dots-hyprland) by [@end-4](https://github.com/end-4)**  
-Customized and maintained by **pctrade**
+**An enhanced Hyprland & Quickshell desktop built on [illogical-impulse](https://github.com/end-4/dots-hyprland) by [@end-4](https://github.com/end-4) and [end4-pC](https://github.com/pctrade/end4-pC) by [@pctrade](https://github.com/pctrade)**
 
 <a href="https://trendshift.io/repositories/84986?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-84986" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/84986/daily?language=QML" alt="rubberpirate%2Fend4-enhanced | Trendshift" width="250" height="55"/></a>
 
@@ -17,30 +12,31 @@ Customized and maintained by **pctrade**
 
 ---
 
-## 🎬 Showcase
+## 📸 Screenshots
 
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=o0Vsh7eVchs">
-    <img src="https://img.youtube.com/vi/o0Vsh7eVchs/maxresdefault.jpg" alt="Material 3 Expressive x Linux" width="85%" style="border-radius: 12px; box-shadow: 0px 10px 30px rgba(0,0,0,0.5);"/>
-  </a>
-</p>
+<div align="center">
+
+| 🪟 Desktop & Widgets | 🎛️ Desktop Menu & Widget Toggles |
+|:---:|:---:|
+| ![Desktop and Widgets](screenshots/screenshot-2026-12-05_00.04.07.png) | ![Desktop Menu and Widget Toggles](screenshots/screenshot-2026-12-05_00.04.42.png) |
+| 🧩 Sidebars & Quick Controls | ⌨️ Cheatsheet & Typing Test |
+| ![Sidebars and Quick Controls](screenshots/screenshot-2026-12-05_00.04.35.png) | ![Cheatsheet and Typing Test](screenshots/screenshot-2026-12-05_00.04.28.png) |
+| 🏠 Dashboard Home | 📊 Drag-and-Drop Bar Layout |
+| ![Dashboard Home](screenshots/screenshot-2026-12-05_00.05.00.png) | ![Configurable Bar Layout](screenshots/screenshot-2026-12-05_00.05.10.png) |
+| 🍀 Clover App Launcher | ⚡ Launcher Commands (`>`) |
+| ![Clover App Launcher](screenshots/screenshot-2026-12-05_00.04.14.png) | ![Launcher Commands](screenshots/screenshot-2026-12-05_00.04.22.png) |
 
 </div>
 
 ---
 
-## 📸 Screenshots
-<div align="center">
+## ✨ Features
 
-| 🎵 Lyrics | 🖼️ Online Wallpapers |
-|:---:|:---:|
-| ![Screenshot 1](screenshots/1.png) | ![Screenshot 2](screenshots/2.png) |
-| 🪟 Desktop Widgets | 🔧 Hyprland Configs |
-| ![Screenshot 5](screenshots/5.png) | ![Screenshot 6](screenshots/6.png) |
-| ⚙️ Configurable Bar | ✨ And More |
-| ![Screenshot 3](screenshots/3.png) | ![Screenshot 4](screenshots/4.png) |
-
-</div>
+- **🍀 Animated Launcher (`Clover` & `Omnitrix` skins):** Press `SUPER` to search apps in a rotating radial clover layout, or switch skins in **Settings → Interface → App launcher → Launcher skin** (or restore the original launcher anytime). Type `>` for quick actions, `<` to search keybinds, or `wallpaper` to browse local wallpapers inline.
+- **🪟 Desktop Widgets:** Includes a scalloped battery widget, analog clock, focus/stopwatch/countdown timers, CPU/RAM/Battery resource cards, GitHub contribution heatmap, Buffer Ducky, audio visualizer, weather, notes, to-do, and more. Toggle widgets, lock positions, blur, and shadows from the desktop context menu.
+- **🏠 Dashboard & Configurable Bar:** View live system metrics, hardware info, updates, calendar, and tasks from **Dashboard → Home**, and customize the top bar by dragging modules between Left, Center, and Right zones in **Settings → Bar → Bar layout**.
+- **🧩 Sidebars & Notification Bubbles:** Left and right sidebars bring together date/weather, AI assistant, media controls, quick toggles (Wi-Fi, Bluetooth, Caffeine, Audio, Night Light), brightness/volume sliders, notifications, and calendar tools — alongside fluid liquid-drop notification bubbles extending from the bar island.
+- **⌨️ Cheatsheet & Typing Test (`Super + /`):** Browse active Hyprland keybinds or switch to the built-in typing test featuring time, words, and zen modes, a live keyboard preview, custom word packs, and score history.
 
 ---
 
@@ -48,12 +44,12 @@ Customized and maintained by **pctrade**
 
 Share your whole desktop with one button, or try someone else's in a click.
 
-**[end4-pCpresets](https://github.com/pctrade/end4-pCpresets)** is the community gallery for this shell. Open **Dashboard → Presets**, pick a preset and press **Download** to try it or **Install** to keep it. Made your own? Press **Upload**, choose a screenshot and it is sent for you with one click. The first time, a terminal opens to install the [GitHub CLI](https://cli.github.com) (`gh`) and sign you in, which takes a minute. If you skip that, the shell opens a GitHub page where you drag the folder in instead. Changed your mind? **Remove from gallery** takes your own preset back out.
+**[end4-pCpresets](https://github.com/pctrade/end4-pCpresets)** is the community gallery for this shell. Open **Dashboard → Presets**, pick a preset and press **Download** to try it or **Install** to keep it. Made your own? Press **Upload**, choose a screenshot, and it is sent for you with one click. The first time, a terminal opens to install the [GitHub CLI](https://cli.github.com) (`gh`) and sign you in; if you skip that, the shell opens a GitHub page where you can drag the folder in instead. **Remove from gallery** takes your own preset back out.
 
-- 🔒 **Private by design:** nothing is collected from you. The shell only reads public files from GitHub.
-- 🧹 **Clean exports:** personal paths, keys and commands are removed before anything is shared.
-- ✅ **Every preset is checked** automatically. First-time authors are reviewed by hand, and trusted authors are merged automatically once the check passes.
-- 👤 **Yours stays yours:** only the person who shared a preset can change or remove it.
+- 🔒 **Private by design:** Nothing is collected from you — the shell only reads public files from GitHub.
+- 🧹 **Clean exports:** Personal paths, keys, and commands are stripped before anything is shared.
+- ✅ **Automated checks:** Every preset is checked automatically before merging.
+- 👤 **Yours stays yours:** Only the author who shared a preset can update or remove it.
 
 [Browse the gallery](https://github.com/pctrade/end4-pCpresets) · [How to share yours](https://github.com/pctrade/end4-pCpresets#share-your-preset)
 
@@ -62,7 +58,7 @@ Share your whole desktop with one button, or try someone else's in a click.
 ## ⚡ Installation
 
 > [!NOTE]
-> This fork manages its own configuration folder independently — it does **not** overwrite or modify any existing setup. However, it does require [illogical-impulse](https://github.com/end-4/dots-hyprland) to be installed and running.
+> This fork manages its own Quickshell configuration folder independently — it does **not** overwrite an existing `ii` setup. However, it requires [illogical-impulse](https://github.com/end-4/dots-hyprland) dependencies to be installed and running.
 
 ```bash
 cd ~/.config/quickshell/
@@ -73,13 +69,13 @@ cp -r end4-enhanced/config/hypr/ ~/.config/
 
 ### 🔧 Set as your default shell (optional)
 
-If you like it and want it to load by default instead of `ii`, edit:
+If you want `end4-enhanced` to load by default instead of `ii`, edit:
 
 ```bash
 ~/.config/hypr/hyprland/variables.lua
 ```
 
-And change this line:
+And change:
 
 ```lua
 hl.env("qsConfig", "ii")
@@ -88,23 +84,22 @@ hl.env("qsConfig", "ii")
 to:
 
 ```lua
-hl.env("qsConfig", "end4-pC")
+hl.env("qsConfig", "end4-enhanced")
 ```
 
 > [!TIP]
 > After saving, restart Hyprland or run `hyprctl reload` to apply the change.
 
----
-
 ### ⚙️ Settings keybind
 
-To open the settings panel, add this to your Hyprland config:
+To toggle the settings panel from Hyprland, add this binding to your config:
 
 ```lua
 hl.bind("SUPER + escape", hl.dsp.global("quickshell:settingsToggle"), {description = "Toggle settings"})
 ```
 
-> **Note:** Settings is an overlay panel, not a regular window — `Super + Q` won't close it. Use the same keybind to toggle it or press `Escape`.
+> [!NOTE]
+> Settings is an overlay panel rather than a regular window, so `Super + Q` will not close it. Use the same keybind to toggle it or press `Escape`.
 
 ---
 
@@ -112,41 +107,29 @@ hl.bind("SUPER + escape", hl.dsp.global("quickshell:settingsToggle"), {descripti
 
 ### Where is the desktop battery widget?
 
-The base config includes a scalloped battery widget with an animated charge ring, percentage, and charging estimate. Toggle it under **Settings → Desktop → Widgets → Battery** or the desktop menu's **Widgets → Battery**. Unlock widget positions to move or resize it. See the [battery widget notes](modules/ii/background/widgets/battery/README.md).
+The base config includes a scalloped battery widget with an animated charge ring, percentage, and charging estimate. Toggle it under **Settings → Desktop → Widgets → Battery** or **Desktop Menu → Widgets → Battery**. Unlock widget positions to move or resize it. See the [battery widget notes](modules/ii/background/widgets/battery/README.md).
 
-### How do I see my keybinds?
+### How do I use the launcher and see keybinds?
 
-Open the launcher (`SUPER`) and type `<` — it'll show you the configured keybinds. Use arrows, Tab, or the mouse wheel to rotate the results, then press Enter to activate one.
-
-The app launcher uses Nebula's animated clover layout. Type `>` for Wallpaper, session commands, and settings. Enable **Settings → Interface → App launcher → Use old app launcher** to restore the original launcher, including the top-bar and dock buttons. `SUPER + Tab` opens the workspace overview; clipboard and emoji shortcuts keep their existing search panels. See the [launcher notes](modules/ii/launcher/README.md) for attribution and runtime checks.
+- Open the launcher (`SUPER`) and type to search apps, or type `<` to browse configured keybinds. Use arrow keys, `Tab`, or the mouse wheel to rotate through results, and press `Enter` to activate.
+- Type `>` for Wallpaper, Theme, Settings, and session commands, or type `wallpaper` to pick local wallpapers inline.
+- Enable **Settings → Interface → App launcher → Use old app launcher** to restore the original launcher. `SUPER + Tab` opens the workspace overview, and `Super + /` opens the **Cheatsheet** (**Keybinds** & **Typing test**). See the [launcher notes](modules/ii/launcher/README.md) for more details.
 
 ### Why doesn't Settings have a search bar?
 
-It doesn't need one — the launcher already does that job. Open the launcher (`SUPER`) and just type what you're looking for (e.g. `wallpaper`, `bar`, `blur`); it'll match against page names and section keywords and jump you straight to the right Settings page, so there's no need for a separate search inside Settings itself.
+The launcher already searches Settings — open the launcher (`SUPER`) and type what you're looking for (e.g., `wallpaper`, `bar`, `blur`) to match page names and section keywords and jump straight to the right Settings page.
 
 ---
 
-Want to help? See [contributing.md](contributing.md) for the code layout, widget
-guidelines, and checks to run before sending a pull request.
-
-## Cheatsheet
-
-Press **Super + /** to open the cheatsheet, with **Keybinds** and **Typing test**
-tabs. Keybinds come from your active Hyprland configuration, including custom
-bindings. The typing test includes time, words, and zen modes, a keyboard preview,
-local word packs, settings, and score history. Escape closes a typing subpage
-before closing the sheet. The text uses readable sans-serif and monospace fonts
-with portable fallbacks; long keybind lists scroll without shrinking the text.
-The port is credited in [the cheatsheet notes](modules/ii/cheatsheet/THIRD_PARTY.md).
+Want to help? See [contributing.md](contributing.md) for the code layout, widget guidelines, and checks to run before opening a pull request.
 
 ## 🙏 Credits
 
-Huge thanks to the people who made this possible:
+Huge thanks to the creators whose work made this shell possible:
 
-- **[@end-4](https://github.com/end-4)** — for creating the original [dots-hyprland](https://github.com/end-4/dots-hyprland) / illogical-impulse shell. An absolute masterpiece of a dotfiles project 🫡
-- **[@gh0stzk](https://github.com/gh0stzk)** — for providing the weather API integration that made the weather widget possible 🙌
-- **[@StarS2112](https://github.com/StarS2112)** — for showcasing this fork 🙌
-- **[@simeulinuxkaliaiwr](https://github.com/simeulinuxkaliaiwr)** — for some shader transitions 🎨
+- **[@end-4](https://github.com/end-4)** — for creating [dots-hyprland](https://github.com/end-4/dots-hyprland) / `illogical-impulse`, the original shell and dotfiles architecture.
+- **[@pctrade](https://github.com/pctrade)** — for creating [end4-pC](https://github.com/pctrade/end4-pC) and [end4-pCpresets](https://github.com/pctrade/end4-pCpresets), on which this fork is built.
+- **[@LilaccFlowerr](https://github.com/LilaccFlowerr)** — for creating [Nebula](https://github.com/LilaccFlowerr/Nebula), from which the clover app launcher and scalloped battery widget were adapted.
 
 ---
 
