@@ -2,6 +2,7 @@ pragma Singleton
 pragma ComponentBehavior: Bound
 
 import qs.modules.common
+import qs.services
 import qs
 import QtQuick
 import Quickshell
@@ -21,12 +22,18 @@ Singleton {
         id: wrapper
         required property int notificationId // Could just be `id` but it conflicts with the default prop in QtObject
         property Notification notification
-        property list<var> actions: notification?.actions.map((action) => ({
+        property bool internal: false
+        property bool phone: false
+        property bool live: false
+        property var liveData: null
+        property var internalActionPayload: ({})
+        property list<var> customActions: []
+        property list<var> actions: internal ? customActions : notification?.actions.map((action) => ({
             "identifier": action.identifier,
             "text": action.text,
         })) ?? []
         property bool popup: false
-        property bool isTransient: notification?.hints.transient ?? false
+        property bool isTransient: phone && !live || (notification?.hints.transient ?? false)
         property string appIcon: notification?.appIcon ?? ""
         property string appName: notification?.appName ?? ""
         property string desktopEntry: notification?.desktopEntry ?? ""
@@ -44,6 +51,50 @@ Singleton {
                 root.discardNotification(notificationId);
             }
         }
+    }
+
+    signal internalActionInvoked(string identifier, int notificationId, var payload)
+    property int nextInternalId: -1
+
+    function findTrackedNotification(notificationId: int): var {
+        return root.list.find(notification => notification.notificationId === notificationId) ?? null;
+    }
+
+    function publishInternalNotification(options: var): var {
+        if (root.silent && options.live !== true)
+            return null;
+        const notificationId = root.nextInternalId--;
+        const popup = !root.popupInhibited && options.quiet !== true;
+        const notification = notifComponent.createObject(root, {
+            notificationId,
+            internal: true,
+            phone: options.phone === true,
+            live: options.live === true,
+            liveData: options.liveData ?? null,
+            internalActionPayload: options.actionPayload ?? ({}),
+            customActions: Array.from(options.actions ?? []).filter(action => String(action.identifier).startsWith("__qs_")),
+            appName: String(options.appName ?? "Quickshell"),
+            appIcon: String(options.appIcon ?? ""),
+            summary: String(options.summary ?? ""),
+            body: String(options.body ?? ""),
+            image: String(options.image ?? ""),
+            urgency: String(options.urgency ?? "normal"),
+            time: Date.now(),
+            popup
+        });
+        root.list = [...root.list, notification];
+        if (popup) {
+            if (options.expireTimeout !== 0) {
+                notification.timer = notifTimerComponent.createObject(root, {
+                    notificationId,
+                    requestedTimeout: Number(options.expireTimeout ?? -1)
+                });
+                notification.popupStartedAt = Date.now();
+            }
+            root.unread++;
+        }
+        root.notify(notification);
+        return notificationId;
     }
 
     function notifToJSON(notif) {
@@ -120,7 +171,7 @@ Singleton {
     }
 
     function stringifyList(list) {
-        return JSON.stringify(list.map((notif) => notifToJSON(notif)), null, 2);
+        return JSON.stringify(list.filter(notif => !notif.internal).map(notif => notifToJSON(notif)), null, 2);
     }
     
     onListChanged: {
@@ -190,6 +241,11 @@ Singleton {
         persistenceSupported: true
 
         onNotification: (notification) => {
+            if (KdeConnectService.considerTransferNotification(notification)
+                    || (/kdeconnect/i.test(notification.appName) && KdeConnectService.isIgnoredNotification(notification))) {
+                notification.dismiss();
+                return;
+            }
             notification.tracked = true
             const newNotifObject = notifComponent.createObject(root, {
                 "notificationId": notification.id + root.idOffset,
@@ -329,6 +385,14 @@ Singleton {
     }
 
     function attemptInvokeAction(id, notifIdentifier) {
+        const internal = root.findTrackedNotification(id);
+        if (internal?.internal && internal.actions.some(action => action.identifier === notifIdentifier)) {
+            if (notifIdentifier === "__qs_phonelive_open")
+                KdeConnectService.openNotificationIntent(internal.internalActionPayload?.publicId ?? "");
+            else
+                root.internalActionInvoked(notifIdentifier, id, internal.internalActionPayload);
+            return true;
+        }
         console.log("[Notifications] Attempting to invoke action with identifier: " + notifIdentifier + " for notification ID: " + id);
         const notifServerIndex = notifServer.trackedNotifications.values.findIndex((notif) => notif.id + root.idOffset === id);
         console.log("Notification server index: " + notifServerIndex);

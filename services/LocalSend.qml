@@ -1,0 +1,646 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+
+import qs.modules.common
+import qs
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+/**
+ * LocalSend service — drives the official `localsend-cli` (localsend/localsend
+ * monorepo, protocol v2.2, matching the LocalSend app since 1.18.0) through
+ * services/localsend_bridge.py.
+ *
+ * The official CLI is a fully interactive terminal app (crossterm/ratatui)
+ * with no scriptable/JSON mode. The bridge drives it inside a pseudo-terminal
+ * and re-exposes it as the JSON event stream this service expects (see the
+ * bridge's own docstring for the full protocol). This replaced the pip
+ * package `localsend-cli` (0.1.1), a from-scratch reimplementation that
+ * corrupted received files once the protocol moved past v2.0.
+ *
+ * Because the official CLI is a single combined send/receive/discovery
+ * process bound to one port, sending briefly stops the receive daemon (see
+ * sendToDevice()) so a `--file` one-shot instance can bind the same port;
+ * the daemon restarts automatically once the send finishes.
+ *
+ * Installed via prebuilt GitHub release binaries, no Rust toolchain needed
+ * on supported architectures — see scripts/localsend/install_localsend_cli.sh
+ * (also wired to the "Install" button in Settings → Phone → LocalSend).
+ *
+ * Note for the processes':
+ * I have no idea why, but we have to use bash -lc and also set the PATH environment variable manually
+ * Or else it cannot detect localsend-cli and cannot use it's functionalities. 
+ * The stupid part is that when we run the shell from the terminal "qs -c ii", everything works perfectly fine without the need of "bash -lc" or setting the PATH. 
+ * But it doesnt work when we run it from the keybind. So it may be the problem of the lua integration of hyprland or pip's installation path idk.
+ */
+Singleton {
+    id: root
+
+    property bool available: false
+    property bool serverRunning: receiveProc.running
+    property bool autoStart: Config.options?.localsend?.autoStart ?? false
+    property string downloadPath: Config.options?.localsend?.downloadPath
+    property bool showNotifications: Config.options?.localsend?.showNotifications ?? true
+    property bool preferPopupOverNotification: Config.options?.localsend?.preferPopupOverNotification ?? true
+
+    // Official localsend-cli binary + PTY bridge (see services/localsend_bridge.py)
+    readonly property string bridgeScriptPath: Quickshell.shellPath("services/localsend_bridge.py")
+    readonly property string installerScriptPath: Quickshell.shellPath("scripts/localsend/install_localsend_cli.sh")
+    // Inherited PATH last: on NixOS nothing lives in /usr/bin or /bin.
+    readonly property string envPath: Directories.home.toString().replace(/^file:\/\//, "") + "/.local/bin:/usr/local/bin:/usr/bin:/bin" + (Quickshell.env("PATH") ? ":" + Quickshell.env("PATH") : "")
+    property bool _sendWasReceiving: false
+    property var _pendingSendCommand: []
+
+    // Transparency state shown in Settings (DevicesPhoneConfig.qml)
+    property string cliVersion: ""
+    property bool pyteAvailable: false
+    property bool pyteChecked: false
+    property bool installing: false
+    property string installLog: ""
+    property string installError: ""
+
+    // Receive state
+    property var currentTransfer: null
+    property list<var> pendingTransfers: []
+
+    // Send state
+    property list<var> droppedFiles: []
+    property list<var> discoveredDevices: []
+    property bool sending: false
+    property bool scanning: false
+
+    signal transferRequested(var transfer)
+    signal transferStarted(var transfer)
+    signal transferCompleted(var transfer)
+    signal transferCancelled(var transfer)
+    signal serverStarted()
+    signal serverStopped()
+    signal sendCompleted()
+    signal sendFailed(string message)
+
+    function isReady(): bool {
+        return Config.ready
+    }
+
+    function getEffectiveDownloadPath(): string {
+        let path = root.downloadPath || ""
+        path = path.replace(/^file:\/\//, "").trim()
+        if (path.startsWith("~/")) {
+            path = Directories.home.toString().replace(/^file:\/\//, "") + path.substring(1)
+        } else if (path.startsWith("$HOME/")) {
+            path = Directories.home.toString().replace(/^file:\/\//, "") + path.substring(5)
+        }
+        const currentHome = Directories.home.toString().replace(/^file:\/\//, "")
+        if (!path || !path.startsWith("/") || (path.startsWith("/home/") && !path.startsWith(currentHome))) {
+            path = Directories.localSendDownloadPath.replace(/^file:\/\//, "")
+        }
+        return path
+    }
+
+    function addDroppedFile(fileUrl: string): void {
+        const cleanPath = fileUrl.toString().replace(/^file:\/\//, "")
+        const name = cleanPath.split("/").pop() || "unknown"
+        for (let i = 0; i < root.droppedFiles.length; i++) {
+            if (root.droppedFiles[i].path === cleanPath) return
+        }
+        const newList = root.droppedFiles.slice()
+        newList.push({ path: cleanPath, name: name, size: 0 })
+        root.droppedFiles = newList
+    }
+
+    function removeDroppedFile(index: int): void {
+        const newList = root.droppedFiles.slice()
+        newList.splice(index, 1)
+        root.droppedFiles = newList
+    }
+
+    function clearDroppedFiles(): void {
+        root.droppedFiles = []
+    }
+
+    function formatFileSize(bytes: int): string {
+        if (bytes < 1024) return bytes + " B"
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB"
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB"
+    }
+
+    function sendToDevice(deviceIp: string): void {
+        if (!root.available || root.sending || root.droppedFiles.length === 0) return
+        root.sending = true
+
+        const filePaths = root.droppedFiles.map(f => f.path)
+        const cmd = ["python3", root.bridgeScriptPath, "send", "--target", deviceIp]
+        for (let i = 0; i < filePaths.length; i++) {
+            cmd.push(filePaths[i])
+        }
+        root._pendingSendCommand = cmd
+
+        // The official CLI binds one port for send/receive/discovery
+        // combined: free it from the receive daemon before the one-shot
+        // send instance starts, then bring the daemon back in sendProc.onExited.
+        root._sendWasReceiving = root.serverRunning
+        if (root._sendWasReceiving) {
+            root.stopServer()
+        }
+        sendStartDelayTimer.restart()
+    }
+
+    Timer {
+        id: sendStartDelayTimer
+        interval: 400
+        repeat: false
+        onTriggered: {
+            sendProc.command = root._pendingSendCommand
+            sendProc.running = true
+        }
+    }
+
+    function cancelSend(): void {
+        sendStartDelayTimer.stop()
+        sendProc.running = false
+        root.sending = false
+        if (root._sendWasReceiving) {
+            root._sendWasReceiving = false
+            root.startServer()
+        }
+    }
+
+    function startScanning(): void {
+        if (!root.available) return
+        if (root.scanning) {
+            scanProc.running = false
+        }
+        root.scanning = true
+        root.discoveredDevices = []
+        scanProc.running = true
+    }
+
+    function stopScanning(): void {
+        scanProc.running = false
+        root.scanning = false
+    }
+
+    function openFilePicker(): void {
+        if (fileDialogProc.running) return
+        fileDialogProc.running = true
+    }
+
+    // Process to scan for LocalSend devices on the network using custom hybrid script
+    Process {
+        id: scanProc
+        running: false
+        command: ["python3", Quickshell.shellPath("services/localsend_scan.py")]
+        stdout: SplitParser {
+            onRead: line => {
+                if (!line || line.trim().length === 0) return
+                try {
+                    const device = JSON.parse(line)
+                    if (device && device.ip) {
+                        const newList = root.discoveredDevices.slice()
+                        let found = false
+                        for (let i = 0; i < newList.length; i++) {
+                            if (newList[i].ip === device.ip) { found = true; break }
+                        }
+                        if (!found) {
+                            newList.push({
+                                ip: device.ip,
+                                name: device.alias || device.name || "Unknown",
+                                port: device.port || 53317
+                            })
+                            root.discoveredDevices = newList
+                        }
+                    }
+                } catch (e) {
+                    console.error("[LocalSend] Failed to parse scan line:", line, e)
+                }
+            }
+        }
+        onExited: (exitCode, exitStatus) => {
+            console.log("[LocalSend] Scan completed or exited.")
+            root.scanning = false
+        }
+    }
+
+    // Process to pick multiple files using kdialog (preferred) or zenity (fallback) asynchronously
+    Process {
+        id: fileDialogProc
+        running: false
+        command: [
+            "bash", "-c",
+            "if command -v kdialog >/dev/null; then " +
+            "  FILES=$(kdialog --getopenfilename \"$HOME\" \"\" --multiple 2>/dev/null); " +
+            "  if [ -n \"$FILES\" ]; then echo -n \"$FILES\" | tr '\\n' '|'; fi; " +
+            "elif command -v zenity >/dev/null; then " +
+            "  zenity --file-selection --multiple --separator=\"|\" 2>/dev/null; " +
+            "fi"
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (this.text.trim().length === 0) return
+                const paths = this.text.trim().split("|")
+                for (let i = 0; i < paths.length; i++) {
+                    const path = paths[i].trim()
+                    if (path.length > 0) {
+                        root.addDroppedFile(path)
+                    }
+                }
+            }
+        }
+    }
+
+    // Check if the official localsend-cli binary is available (see
+    // scripts/localsend/install_localsend_cli.sh) and, if so, its version.
+    Process {
+        id: checkAvailabilityProc
+        running: true
+        command: ["bash", "-c", "BIN=\"$HOME/.local/bin/localsend-cli\"; [ -x \"$BIN\" ] || BIN=\"$(command -v localsend-cli 2>/dev/null)\"; [ -n \"$BIN\" ] && [ -x \"$BIN\" ] && exec \"$BIN\" --version"]
+        environment: ({
+            "PATH": root.envPath
+        })
+        property string versionOutput: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                checkAvailabilityProc.versionOutput = this.text.trim()
+            }
+        }
+        onExited: (exitCode, exitStatus) => {
+            root.available = (exitCode === 0)
+            // "localsend-cli 1.18.0" -> "1.18.0"
+            root.cliVersion = root.available ? versionOutput.replace(/^localsend-cli\s+/, "") : ""
+            if (root.available && root.autoStart) {
+                Qt.callLater(() => {
+                    root.startServer()
+                })
+            }
+        }
+    }
+
+    // pyte is only needed to drive the send flow's full-screen device list
+    // (see services/localsend_bridge.py); receiving works without it.
+    Process {
+        id: pyteCheckProc
+        running: true
+        command: ["python3", "-c", "import pyte"]
+        onExited: (exitCode, exitStatus) => {
+            root.pyteAvailable = (exitCode === 0)
+            root.pyteChecked = true
+        }
+    }
+
+    function installOfficialCli(): void {
+        if (root.installing) return
+        root.installing = true
+        root.installLog = ""
+        root.installError = ""
+        installCliProc.running = true
+    }
+
+    Process {
+        id: installCliProc
+        running: false
+        command: ["bash", root.installerScriptPath]
+        stdout: SplitParser {
+            onRead: line => {
+                root.installLog += line + "\n"
+            }
+        }
+        stderr: SplitParser {
+            onRead: line => {
+                root.installLog += line + "\n"
+            }
+        }
+        onExited: (exitCode, exitStatus) => {
+            root.installing = false
+            if (exitCode !== 0) {
+                root.installError = Translation.tr("Installation failed (exit code %1). See the log above.").arg(String(exitCode))
+            }
+            checkAvailabilityProc.running = true
+        }
+    }
+
+    // Notification process for incoming transfers
+    Process {
+        id: notificationProc
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (this.text === "") return
+                const action = this.text.trim()
+                console.log("[LocalSend] Notification action received:", action)
+                if (action === "accept") {
+                    root.acceptTransfer()
+                } else if (action === "deny") {
+                    root.denyTransfer()
+                }
+            }
+        }
+    }
+
+    function showIncomingNotification(transfer: var): void {
+        const fileNames = transfer.files.map(f => f.name).join(", ")
+        const fileSizes = transfer.files.map(f => {
+            const size = f.size || 0
+            if (size < 1024) return size + " B"
+            if (size < 1024 * 1024) return (size / 1024).toFixed(1) + " KB"
+            return (size / (1024 * 1024)).toFixed(1) + " MB"
+        }).join(", ")
+
+        notificationProc.command = [
+            "notify-send",
+            Translation.tr("LocalSend: Incoming Transfer"),
+            Translation.tr("From: %1\nCheck the clock widget popup on the bar for more information").arg(transfer.sender),
+            "-A", "accept=" + Translation.tr("Accept"),
+            "-A", "deny=" + Translation.tr("Reject"),
+            "-a", "LocalSend",
+        ]
+        notificationProc.running = true
+    }
+
+    // Main receive server process
+    Process {
+        id: receiveProc
+        running: false
+        stdinEnabled: true
+
+        environment: ({
+            "PATH": root.envPath
+        })
+
+        stdout: SplitParser {
+            onRead: line => {
+                if (!line || line.trim().length === 0) return
+                try {
+                    const event = JSON.parse(line)
+                    root.handleLocalSendEvent(event)
+                } catch (e) {
+                    console.error("[LocalSend] Failed to parse JSON:", line, e)
+                }
+            }
+        }
+
+        stderr: SplitParser {
+            onRead: line => {
+                console.log("[LocalSend] stderr:", line)
+            }
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            console.log("[LocalSend] Server stopped with exit code:", exitCode)
+            root.serverStopped()
+        }
+    }
+
+    // Send process for sending files to a device
+    Process {
+        id: sendProc
+        running: false
+
+        environment: ({
+            "PATH": root.envPath
+        })
+
+        stdout: SplitParser {
+            onRead: line => {
+                if (!line || line.trim().length === 0) return
+                console.log("[LocalSend] Send progress:", line)
+                try {
+                    const event = JSON.parse(line)
+                    if (event.event === "completed" || event.event === "saved" || event.event === "done") {
+                        root.clearDroppedFiles()
+                        root.sendCompleted()
+                    } else if (event.event === "cancelled" || event.event === "error" || event.error) {
+                        root.sendFailed(event.message || event.error || "Transfer failed")
+                    }
+                } catch (e) {
+                    console.log("[LocalSend] Failed to parse send line:", line, e)
+                }
+            }
+        }
+
+        stderr: SplitParser {
+            onRead: line => {
+                console.log("[LocalSend] Send stderr:", line)
+            }
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            root.sending = false
+            if (exitCode !== 0) {
+                root.sendFailed("Send process exited with code: " + exitCode)
+            }
+            if (root._sendWasReceiving) {
+                root._sendWasReceiving = false
+                root.startServer()
+            }
+        }
+    }
+
+    function handleLocalSendEvent(event: var): void {
+        if (!event || !event.event) return
+        console.log("[LocalSend] Event:", JSON.stringify(event))
+
+        switch (event.event) {
+            case "ready":
+                root.serverStarted()
+                break
+
+            case "device":
+                console.log("[LocalSend] Device registered:", event.alias, event.ip)
+                if (event.ip) {
+                    const newList = root.discoveredDevices.slice()
+                    let found = false
+                    for (let i = 0; i < newList.length; i++) {
+                        if (newList[i].ip === event.ip) { found = true; break }
+                    }
+                    if (!found) {
+                        newList.push({
+                            ip: event.ip,
+                            name: event.alias || event.name || "Unknown",
+                            port: event.port || 53317
+                        })
+                        root.discoveredDevices = newList
+                    }
+                }
+                break
+
+            case "incoming":
+                const transfer = {
+                    sender: event.sender || "Unknown",
+                    senderIp: event.ip || "",
+                    files: event.files || [],
+                    isText: event.is_text || false,
+                    sessionId: ""
+                }
+                root.currentTransfer = transfer
+                root.pendingTransfers.push(transfer)
+                root.transferRequested(transfer)
+                GlobalStates.localSendPopupTransfer = transfer
+                if (root.preferPopupOverNotification) {
+                    GlobalStates.localSendPopupOpen = true
+                } else if (root.showNotifications) {
+                    root.showIncomingNotification(transfer)
+                }
+                break
+
+            case "text":
+                const textTransfer = {
+                    sender: event.sender || "Unknown",
+                    text: event.text || "",
+                    timestamp: Date.now()
+                }
+                root.transferCompleted(textTransfer)
+                if (root.showNotifications) {
+                    Quickshell.execDetached([
+                        "notify-send",
+                        Translation.tr("LocalSend: Text Received"),
+                        Translation.tr("From: %1\n%2").arg(event.sender || "Unknown").arg(event.text || ""),
+                        "-a", "LocalSend",
+                    ])
+                }
+                root.currentTransfer = null
+                GlobalStates.localSendPopupOpen = false
+                break
+
+            case "saved":
+                console.log("[LocalSend] Transfer saved:", event.summary || event.sender || "unknown")
+                const destinationPath = root.getEffectiveDownloadPath()
+                const fileTransfer = {
+                    sender: event.sender || "Unknown",
+                    fileCount: event.fileCount || 0,
+                    failedCount: event.failedCount || 0,
+                    sizeDisplay: event.sizeDisplay || "",
+                    duration: event.duration || "",
+                    filePath: destinationPath,
+                    timestamp: Date.now()
+                }
+                root.transferCompleted(fileTransfer)
+                if (root.showNotifications) {
+                    const countText = event.fileCount === 1 ? Translation.tr("1 file") : Translation.tr("%1 files").arg(String(event.fileCount || 0))
+                    let body = Translation.tr("From: %1\n%2 (%3) saved to %4").arg(event.sender || "Unknown").arg(countText).arg(event.sizeDisplay || "").arg(destinationPath)
+                    if (event.failedCount) {
+                        body += "\n" + Translation.tr("%1 file(s) failed").arg(String(event.failedCount))
+                    }
+                    Quickshell.execDetached([
+                        "notify-send",
+                        Translation.tr("LocalSend: File Received"),
+                        body,
+                        "-a", "LocalSend",
+                    ])
+                }
+                root.currentTransfer = null
+                GlobalStates.localSendPopupOpen = false
+                break
+
+            case "cancelled":
+                root.transferCancelled(event)
+                root.currentTransfer = null
+                GlobalStates.localSendPopupOpen = false
+                break
+        }
+    }
+    
+    Timer {
+        id: serverStartDelayTimer
+        interval: 500
+        onTriggered: {
+            const effectiveDownloadPath = root.getEffectiveDownloadPath()
+            receiveProc.command = ["python3", root.bridgeScriptPath, "receive", "--output", effectiveDownloadPath]
+            console.log("[LocalSend] Starting receive server with output dir:", effectiveDownloadPath)
+            receiveProc.running = true
+        }
+    }
+
+    function startServer(): void {
+        if (!root.available) {
+            Quickshell.execDetached(["notify-send", Translation.tr("LocalSend Error"), Translation.tr("The official localsend-cli binary was not found. Install it from Settings \u2192 Phone \u2192 LocalSend, or run scripts/localsend/install_localsend_cli.sh."), "-a", "LocalSend"])
+            console.warn("[LocalSend] localsend-cli is not available")
+            return
+        }
+        if (receiveProc.running) {
+            console.log("[LocalSend] Server is already running")
+            return
+        }
+
+        serverStartDelayTimer.restart()
+    }
+
+    function stopServer(): void {
+        serverStartDelayTimer.stop()
+        console.log("[LocalSend] Stopping receive server...")
+        receiveProc.running = false
+    }
+
+    function restartServer(): void {
+        if (receiveProc.running) {
+            console.log("[LocalSend] Restarting server...")
+            receiveProc.running = false
+            // Wait for process to stop, then start again
+            restartDelayTimer.restart()
+        } else if (root.available) {
+            root.startServer()
+        }
+    }
+
+    Timer {
+        id: restartDelayTimer
+        interval: 2000 // 2 seconds delay
+        repeat: false
+        onTriggered: {
+            console.log("[LocalSend] Restarting server after delay...")
+            root.startServer()
+        }
+    }
+
+    function acceptTransfer(): void {
+        console.log("[LocalSend] Accepting transfer...")
+        receiveProc.write("y\n")
+        root.currentTransfer = null
+        GlobalStates.localSendPopupOpen = false
+    }
+
+    function denyTransfer(): void {
+        console.log("[LocalSend] Denying transfer...")
+        root.currentTransfer = null
+        receiveProc.write("n\n")
+        GlobalStates.localSendPopupOpen = false
+    }
+
+    function getPendingTransfers(): list<var> {
+        return root.pendingTransfers
+    }
+
+    function clearPendingTransfers(): void {
+        root.pendingTransfers = []
+    }
+
+    onDownloadPathChanged: {
+        // Restart server if download path changed while running
+        if (receiveProc.running) {
+            console.log("[LocalSend] Download path changed, restarting server...")
+            root.restartServer()
+        }
+    }
+
+    IpcHandler {
+        target: "localsend"
+
+        function start(): void {
+            root.startServer()
+        }
+
+        function stop(): void {
+            root.stopServer()
+        }
+
+        function status(): string {
+            return JSON.stringify({
+                available: root.available,
+                running: root.serverRunning,
+                cliVersion: root.cliVersion,
+                pyteAvailable: root.pyteAvailable,
+                downloadPath: root.getEffectiveDownloadPath()
+            })
+        }
+    }
+}

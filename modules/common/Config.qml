@@ -80,7 +80,372 @@ Singleton {
 
             property string panelFamily: "ii" // "ii", "waffle"
 
+            property JsonObject phone: JsonObject {
+                // Active phone integration service: "" (auto/legacy), "iiTools", "kdeconnect", "off"
+                property string service: "iiTools"
+                property bool kdeconnectEnabled: true
+                // Shell actions offered to the phone through KDE Connect's Run Command plugin
+                // (mirror, recording, media, lock...). Written into kdeconnect's own config.
+                property bool remoteCommands: true
+                // Keep phone notifications in the desktop list/popups too, not only the Phone tab
+                property bool mirrorNotificationsToDesktop: true
+                property bool showPeripheralCards: true
+                property JsonObject contacts: JsonObject {
+                    property bool enabled: true
+                    property list<string> favoriteIds: []
+                    property bool showAvatars: true
+                    property string sortBy: "first" // "first" | "last"
+                    // Android exports every raw contact from every sync adapter, so
+                    // spam lists and SIM imports show up as bare phone numbers
+                    property bool hideUnnamed: true
+                }
+                property JsonObject scrcpy: JsonObject {
+                    property bool stayAwake: false  // bare scrcpy default — don't add overhead
+                    property bool turnScreenOff: false  // turning screen off causes input delay on Samsung (touch sampling rate drops)
+                    property bool noPowerOn: false  // bare scrcpy default
+                    property bool noAudio: false
+                    property bool showTouches: false
+                    property bool fullscreen: false
+                    property bool alwaysOnTop: false
+                    property int maxFps: 0  // 0 = use device's native frame rate (matches bare `scrcpy`)
+                    // 8M starved a 120 Hz phone screen of bits (about 65 kbit a frame) and the picture
+                    // smeared in motion; USB has the room, and the network is capped below.
+                    property string bitRate: "20M"
+                    property int maxSize: 0
+                    property int videoBuffer: 0  // scrcpy 4.0 default is 0ms — 80ms adds visible latency
+                    property bool useWireless: false
+                    property bool autoWirelessIp: true  // resolve IP live from KDE Connect instead of the manual field
+                    // Android 11+ wireless debugging re-rolls its port whenever adbd restarts (a screen
+                    // unlock is enough), which kills any running scrcpy. `adb tcpip 5555` pins a classic
+                    // TCP port that survives those restarts, until the phone reboots. Off by default:
+                    // it reconfigures the phone's debugging daemon, which is the user's call to make.
+                    property bool pinAdbPort: false
+                    // Off when an external keeper (such as adbkeeper) owns the wireless adb link. Two keepers
+                    // fight over it and leave two transports for one phone, and plain `adb` then fails with
+                    // "more than one device". Off, the shell only reads `adb devices`.
+                    property bool manageAdbConnection: true
+                    // adbd comes back a few seconds after each restart, but whatever was
+                    // mirroring died with it — reopen the same window once the phone answers.
+                    property bool autoResume: true
+                    // Caps for a session that runs over the network. Wi-Fi latency is
+                    // jitter (power save, roaming scans, two hops through the AP), not
+                    // bandwidth: fewer frames and bits mean shorter queues on the air.
+                    // Only ever tightens the settings above; USB keeps them as they are.
+                    property JsonObject wireless: JsonObject {
+                        property bool limit: true
+                        property int maxFps: 60
+                        property string bitRate: "14M"
+                        property int maxSize: 0
+                        property string codec: "auto"
+                    }
+                    property string wirelessIp: ""
+                    property string wirelessPort: "5555"
+                    property bool showTerminal: false
+                    // "uhid" makes the phone see a real hardware keyboard: accents, dead keys and the
+                    // PC's layout work, and shortcuts reach apps. "sdk" is scrcpy's old injected-text
+                    // mode, for the phones where UHID is refused.
+                    property string keyboardMode: "uhid"
+                    // Copy on either side, paste on the other, while a mirror is open.
+                    property bool clipboardSync: true
+                    // Phone screen recordings (scrcpy --record). Empty folder means ~/Videos.
+                    property JsonObject recording: JsonObject {
+                        property string folder: ""
+                        property bool withAudio: true
+                        // Its own quality, not the mirror's: a recording has no latency to
+                        // protect, and a 60 fps file spends its bits on sharper frames than
+                        // the phone's 120 Hz refresh would leave per frame. Over the network
+                        // it is held to 16M, and to 6M on a weak link.
+                        property string bitRate: "24M"
+                        property int maxFps: 60
+                    }
+                    // The mirror the Phone sidebar draws inside itself.
+                    property JsonObject embed: JsonObject {
+                        // Off sends the Mirror card back to opening a separate
+                        // scrcpy window, which is what it did before the
+                        // sidebar could draw the phone itself.
+                        property bool enabled: true
+                        // The sidebar unloads its content soon after closing, which
+                        // took the mirror down with it and made every trip back pay
+                        // for a fresh connection. The session outlives the page by
+                        // this much; the phone is still encoding during it, so 0
+                        // turns the behaviour off entirely.
+                        property int keepWarmSeconds: 120
+                    }
+                    property JsonObject appMode: JsonObject {
+                        property bool enabled: true
+                        property bool showAppIcons: true // Pull each app's launcher icon off the phone over adb
+                        property string iconShape: "oneui" // Launcher-style mask for those icons, keys in AndroidIconMask.shapes
+                        property bool flexDisplay: true
+                        // What to do with the phone when a session ends: "home" leaves it on its
+                        // home screen and unlocked, "continue" moves the app back to the phone's
+                        // own screen instead of destroying it, "lock" puts the phone to sleep.
+                        property string onSessionEnd: "home"
+                        // Wake the phone and dismiss its lockscreen before launching. Only gets
+                        // through when the phone already trusts this situation (extended unlock);
+                        // a phone that wants its PIN is left alone and gets the unlock mirror.
+                        property bool autoUnlock: true
+                        property int displayWidth: 1280
+                        property int displayHeight: 960
+                        property int density: 160
+                        property bool keepActive: true
+                        property bool systemDecorations: true
+                        property list<string> favoritePackages: []
+                    }
+                }
+                property JsonObject webcam: JsonObject {
+                    property bool enabled: false
+                    property string cameraFacing: "front" // "front" | "back"
+                    property string resolution: "1280x720" // "640x480" | "1280x720" | "1920x1080"
+                    property int fps: 30
+                    property string bitrate: "4M"
+                    property bool mirrorHorizontally: false
+                    property int rotateDegrees: 0 // 0 | 90 | 180 | 270
+                    property string connection: "wifi" // "wifi" | "usb"
+                    property string wifiIp: ""
+                    property int port: 4747
+                }
+                property JsonObject microphone: JsonObject {
+                    property bool enabled: false
+                    property string connection: "wifi"
+                    property string wifiIp: ""
+                    property int port: 4748
+                    property bool noiseSuppression: false
+                    property bool echoCancellation: false
+                    property bool autoGainControl: false
+                    property int micGain: 100
+                    property bool setAsDefault: false
+                }
+            }
+
+            property JsonObject iiTools: JsonObject {
+                property bool enable: true
+                // The paired phone is the Phone tab's device (over KDE Connect's entry for
+                // the same phone): ii tools drives the dock, widgets and toggles.
+                property bool primary: true
+                // TCP for the link, UDP for discovery (the same number).
+                property int port: 47210
+                property JsonObject remote: JsonObject {
+                    property bool enable: true
+                    property string biometricUnlockDevice: ""
+                    // Shut down or restart the PC from the phone (the app asks first).
+                    property bool power: true
+                }
+                // The PC's audio from the phone: devices, apps, EasyEffects.
+                property JsonObject audio: JsonObject {
+                    property bool enable: true
+                }
+                // The phone's media players on the PC (as MPRIS players: media widgets, keys).
+                property JsonObject media: JsonObject {
+                    property bool enable: true
+                }
+                // CPU, GPU, RAM and FPS on the phone, sampled only while its panel is open.
+                property JsonObject perf: JsonObject {
+                    property bool enable: true
+                }
+                // Tell the phone this PC's MAC addresses, so the app can wake it (Wake-on-LAN).
+                property JsonObject wol: JsonObject {
+                    property bool enable: true
+                }
+                // Reach this PC from the phone away from home, over Tailscale: keeps
+                // Tailscale up while the link runs and tells the phone its tailnet address.
+                property JsonObject tailscale: JsonObject {
+                    property bool enable: false
+                }
+                // Other PCs linked to this one, straight from helper to helper (paired once
+                // through the phone): the copied text and images go to them.
+                property JsonObject pcLink: JsonObject {
+                    property bool enable: true
+                    property bool clipboard: true
+                }
+                // Do Not Disturb both ways: the shell's own (and chosen modes) silence the
+                // phone; the phone's turns on the shell's, or a mode.
+                property JsonObject dnd: JsonObject {
+                    property bool enable: true
+                    property bool phoneFollowsShell: true
+                    // Modes that also silence the phone while active.
+                    property list<string> modes: []
+                    property bool shellFollowsPhone: true
+                    // What the phone's DND turns on here: "" for the shell's own DND, or a mode id.
+                    property string phoneTurnsOn: ""
+                }
+                // The PC's timers, recording, alarm and progress as Live Updates on the phone.
+                property JsonObject pcLive: JsonObject {
+                    property bool enable: true
+                }
+                // Focus and timers: control pomodoro, timers, stopwatch and alarms from the phone.
+                property JsonObject focus: JsonObject {
+                    property bool enable: true
+                }
+                // Voice & meeting console: Discord call controls, speaking roster, and active sensors.
+                property JsonObject voice: JsonObject {
+                    property bool enable: true
+                }
+                // What plays on the PC as a media player on the phone (lock screen,
+                // Quick Settings), controlling the shell's active player.
+                property JsonObject pcMedia: JsonObject {
+                    property bool enable: true
+                }
+                // Media handoff: a web page playing here (xesam:url) continues on the phone
+                // at the same point, from the phone's card or, on lock, a notification.
+                property JsonObject handoff: JsonObject {
+                    property bool onLock: true
+                }
+                // The PC's wallpaper as the phone's home and lock wallpaper, for a phone that
+                // turned "Use the PC's wallpaper" on (a 3840 px JPEG, once per image).
+                property JsonObject wallSync: JsonObject {
+                    property bool enable: true
+                }
+                // The desktop wallpaper behind the phone's PC card (a 1080 px JPEG, once per image).
+                property JsonObject look: JsonObject {
+                    property bool enable: true
+                }
+                // The phone's storage in the file manager (SFTP + sshfs, as KDE Connect).
+                property JsonObject files: JsonObject {
+                    property bool enable: true
+                }
+                // Browse the phone's photos and videos in the Phone tab (read-only).
+                property JsonObject gallery: JsonObject {
+                    property bool enable: true
+                }
+                // The phone as this PC's touchpad (uinput: the input group) and keyboard.
+                property JsonObject touchpad: JsonObject {
+                    property bool enable: true
+                }
+                // A call's audio on this PC: it becomes the phone's Bluetooth headset (HFP)
+                // for that call only. Needs the phone paired over Bluetooth.
+                // The phone as a drawing pad for live draw, mapped onto the focused screen.
+                property JsonObject draw: JsonObject {
+                    property bool enable: true
+                }
+                property JsonObject present: JsonObject {
+                    property bool enable: true
+                }
+                property JsonObject screen: JsonObject {
+                    // Resolution, refresh, scale, side and bitrate are the phone's to choose.
+                    property bool enable: true
+                    // The screen may go over Wi-Fi through the link when no USB is plugged.
+                    property bool wireless: true
+                    // Keep playing on this PC too (capture default sink's monitor) instead
+                    // of moving every stream onto a silent virtual sink.
+                    property bool keepPcAudio: true
+                }
+                // The phone's camera as this PC's webcam over ii link, instead of DroidCam.
+                property JsonObject camera: JsonObject {
+                    property bool enable: true
+                    property bool useDroidcam: false
+                    // "auto": a v4l2loopback device when the module is there (every app
+                    // sees it), else a PipeWire camera (no kernel module, fewer apps).
+                    property string output: "auto" // "auto" | "v4l2" | "pipewire"
+                }
+                // The phone's microphone as this PC's mic over ii link (PipeWire source
+                // `ii-tools-mic`), instead of scrcpy or DroidCam.
+                property JsonObject mic: JsonObject {
+                    property bool enable: true
+                    property bool useDroidcam: false
+                }
+                property JsonObject callAudio: JsonObject {
+                    property bool enable: true
+                    // Every call on the PC by itself (ringing or dialled); off, only on request.
+                    property bool auto: true
+                }
+                // The phone's next alarm, contacts with photos, battery and network, from
+                // the app instead of ADB and KDE Connect.
+                property JsonObject phoneData: JsonObject {
+                    property bool enable: true
+                }
+                // The phone's calendars (Google, Samsung, Outlook…) in the Timetable, beside or
+                // instead of khal. `hidden`/`shown` are phone calendar ids the user chose; one
+                // never chosen follows the phone's own visibility. `prefer` is the source kept
+                // when khal and the phone hold the same event ("khal" | "phone").
+                property JsonObject calendar: JsonObject {
+                    property bool enable: true
+                    property bool write: true
+                    property bool dedupe: true
+                    property string prefer: "khal"
+                    property bool colors: true
+                    property bool hideDeclined: true
+                    property bool notify: false
+                    property list<string> hidden: []
+                    property list<string> shown: []
+                }
+                // Screenshots both ways: the PC's go to the phone's gallery (queued until
+                // it connects), the phone's land in Pictures/Screenshots/Phone with the
+                // screenshot preview.
+                property JsonObject screenshots: JsonObject {
+                    property bool enable: true
+                    // Every PC screenshot to the phone's gallery; off, the screenshot
+                    // preview offers "Save to phone gallery" instead.
+                    property bool autoToPhone: true
+                }
+                // The clipboard both ways, images included: what is copied here reaches
+                // the phone while the link is up; the phone sends its own on request.
+                property JsonObject clipboard: JsonObject {
+                    property bool enable: true
+                    // Let the phone browse cliphist entries and pull older copies.
+                    property bool history: true
+                }
+                // "Send to PC" in the phone's share sheet: links to the browser or the AI
+                // chat, text to notes, reminders or tasks, files to the shelf or the AI.
+                property JsonObject share: JsonObject {
+                    property bool enable: true
+                }
+                // Phone notifications over the link: Phone tab and popups, with icons,
+                // images, actions and replies. KDE Connect's copies are then left out.
+                property JsonObject notifications: JsonObject {
+                    property bool enable: true
+                }
+                // Verification codes in the phone's notifications (SMS or app) become a popup
+                // here with Copy; copied codes stay out of the clipboard history and are
+                // cleared after a while.
+                property JsonObject otp: JsonObject {
+                    property bool enable: true
+                    property bool autoCopy: true
+                    property int clearAfter: 60 // seconds, 0 keeps it
+                }
+                // Calls reported by the app: the call card follows the phone and its buttons
+                // work without ADB. Off, or app not reporting: the ADB path as before.
+                property JsonObject calls: JsonObject {
+                    property bool enable: true
+                    // Pause playing PC MPRIS players while a call rings or is active, and
+                    // resume only those still paused when it ends (both ii link and ADB).
+                    property bool pauseMedia: true
+                }
+                // Images shared from the phone become the wallpaper (desktop, lock or both).
+                property JsonObject wallpaper: JsonObject {
+                    property bool enable: true
+                }
+                // The phone as a stream deck: the shell's actions, apps and these commands.
+                property JsonObject deck: JsonObject {
+                    property bool enable: true
+                    // [{ id, name, icon, command }]: run with bash -c when tapped.
+                    property list<var> commands: []
+                }
+                property JsonObject liveUpdates: JsonObject {
+                    property bool enable: true
+                }
+                // The phone's screen time in the usage app (PC / Phone / All) and the bedtime
+                // record. Costs nothing until the app shares it (its own toggle and usage access).
+                property JsonObject usage: JsonObject {
+                    property bool enable: true
+                }
+                // The phone's health data (Samsung Health, Health Connect) for ii Vitals.
+                // Nothing flows until the app's own "Share with the PC" is on as well.
+                property JsonObject vitals: JsonObject {
+                    property bool enable: false
+                }
+            }
+
+            property JsonObject localsend: JsonObject {
+                property bool autoStart: true
+                property string downloadPath: Directories.localSendDownloadPath.replace("file://", "")
+                property bool showNotifications: true
+                property bool preferPopupOverNotification: true
+            }
+
+            property list<var> bluetoothDeviceImages: []
+
             property JsonObject policies: JsonObject {
+                property int phone: 1
                 property int ai: 1 // 0: No | 1: Yes | 2: Local
                 property int weeb: 1 // 0: No | 1: Open | 2: Closet
             }
@@ -257,6 +622,17 @@ Singleton {
             }
 
             property JsonObject cheatsheet: JsonObject {
+                property string superKey: ""
+                property bool useMacSymbol: false
+                property bool useFnSymbol: false
+                property bool useMouseSymbol: false
+                property bool filterUnbinds: true
+                property bool splitButtons: false
+                property bool commandsTagsSidebar: false
+                property JsonObject fontSize: JsonObject {
+                    property int key: Appearance.font.pixelSize.smaller
+                    property int comment: Appearance.font.pixelSize.smaller
+                }
                 property JsonObject typingTest: JsonObject {
                     property string language: "english_1k"
                     property string mode: "time"
@@ -819,6 +1195,7 @@ Singleton {
             property JsonObject launcher: JsonObject {
                 property bool useLegacy: false
                 property string skin: "clover"
+                property bool groupedSearch: true
                 property list<string> pinnedApps: [ "org.kde.dolphin", "kitty", "cmake-gui"]
             }
 
@@ -880,6 +1257,93 @@ Singleton {
             }
 
             property JsonObject overlay: JsonObject {
+                property JsonObject discordVoice: JsonObject {
+                    property bool joinLeaveNotices: false
+                    property bool messageNotices: false
+                    property bool messagePreview: false
+                }
+                property JsonObject perfMonitor: JsonObject {
+                    // Steam got its MangoHud wiring once, on first run; after that the
+                    // per-game switch in Settings decides.
+                    property bool gamesAutoWired: false
+                    // Pin the HUD on screen while a game is detected
+                    property bool autoPin: false
+                    property string style: "bars" // bars | graph | text
+                    property string palette: "accent" // accent | container | mono
+                    property bool fpsOnly: false
+                    property string title: ""
+                    property string footerText: ""
+                    // Names shown instead of the detected models; empty = detected
+                    property string cpuName: ""
+                    property string gpuName: ""
+                    // PCI slot of the monitored GPU, or "auto" (the discrete one)
+                    property string gpuDevice: "auto"
+                    property bool uppercase: true
+                    property bool showIcons: false
+                    property real scale: 1.0
+                    property int width: 280
+                    property real backgroundOpacity: 0.55
+                    // Compositor blur behind the card (Hyprland's overlay layer)
+                    property bool blur: false
+                    // Corner the HUD snaps to: topLeft | topRight | bottomLeft | bottomRight | none (free)
+                    property string anchor: "topLeft"
+                    property int snapMargin: 16
+                    property int updateInterval: 1000
+                    // Seconds of frames behind the average and the 1% / 0.1% lows
+                    property int statsWindow: 30
+                    property int fpsTarget: 60
+                    property bool colorCodeFps: true
+                    property int hotTemp: 85
+                    property bool showFps: true
+                    property bool showFpsAverage: true
+                    property bool showFpsLow1: true
+                    property bool showFpsLow01: false
+                    property bool showFrametime: true
+                    property bool showFrametimeGraph: true
+                    property bool showCpu: true
+                    property bool showCpuUsage: true
+                    property bool showCpuTemp: true
+                    property bool showCpuClock: true
+                    property bool showCpuPower: true
+                    property bool showRam: true
+                    property bool showSwap: false
+                    property bool showGpu: true
+                    property bool showGpuUsage: true
+                    property bool showGpuTemp: true
+                    property bool showGpuClock: true
+                    property bool showGpuMemClock: false
+                    property bool showGpuPower: true
+                    property bool showGpuFan: false
+                    property bool showVram: true
+                    property bool showBattery: true
+                    property bool showBatteryEnergy: true
+                    property bool showBatteryPower: false
+                    property bool showBatteryTime: false
+                    property bool showDetails: true
+                    property bool showProcess: true
+                    property bool showResolution: true
+                    property bool showDriver: true
+                    property bool showSessionTime: true
+                    property bool showClock: false
+                    property bool showStutter: true
+                    property bool showFpsCap: true
+                    property bool showPowerProfile: true
+                    property bool showGameMode: true
+                    // Network: rates of the default route and a ping
+                    property bool showNetwork: false
+                    property bool showNetJitter: false
+                    property bool showNetLoss: false
+                    property bool showNetDown: true
+                    property bool showNetUp: true
+                    // Host to ping; empty = the default gateway (nothing leaves the LAN)
+                    property string pingTarget: ""
+                    // Numbers in the monospace font so they do not jitter as digits change
+                    property bool monoNumbers: true
+                    // Written into MangoHud.conf by "Set up MangoHud logging"
+                    property int mangohudLogInterval: 100
+                    property bool mangohudHideHud: true
+                }
+
                 property bool openingZoomAnimation: true
                 property bool darkenScreen: true
                 property real clickthroughOpacity: 0.8
@@ -901,6 +1365,9 @@ Singleton {
             }
 
             property JsonObject regionSelector: JsonObject {
+                property bool showOnlyOnFocusedMonitor: false
+                property bool enableOverlay: true
+                property bool copyNotification: false
                 property JsonObject targetRegions: JsonObject {
                     property bool windows: true
                     property bool layers: false
@@ -919,6 +1386,11 @@ Singleton {
                 }
                 property JsonObject annotation: JsonObject {
                     property bool useSatty: false
+                    property bool enableInlineEditor: true
+                    property real fillOpacity: 0.25
+                    property real highlighterOpacity: 0.4
+                    property int badgeStartNumber: 1
+                    property int blurStrength: 24
                 }
             }
 

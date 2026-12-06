@@ -105,6 +105,18 @@ hl.bind("SUPER + escape", hl.dsp.global("quickshell:settingsToggle"), {descripti
 
 ## ❓ FAQ
 
+### Phone integration
+
+Install ii tools on your Android phone. [Download the ii tools 1.6.1 APK](https://github.com/P3DROVFX/ii-tools/releases/download/v1.6.1/ii-tools-1.6.1.apk) · [Latest release](https://github.com/P3DROVFX/ii-tools/releases/latest)
+
+Open **Settings → Phone**, select **ii tools**, then choose **Configure → Pair a phone**. The Link helper card provides the matching helper download and a rebuild option. Scan the QR code in the Android app. The **Phone** tab in the left sidebar provides device actions and the Mirror, Webcam, Mic, and Stats controls. The Mirror tab shows an install guide if scrcpy is missing.
+
+Locking from ii tools opens Quickshell’s built-in lock screen. To unlock from the app, enter your Linux account password or use biometrics on the phone selected in **Phone → ii tools → Phone biometric unlock**. A screen locked by Hyprlock still uses Hyprlock’s local authentication.
+
+Press **Super+Shift+S** to capture a region. Right-drag to annotate it before copying, or use the screenshot preview to save, edit, extract text, or send the capture to the phone. Search for **Screenshots** to open the clipboard image utility.
+
+The phone integration and screenshot tools are adapted from [ii-p3drovfx](https://github.com/P3DROVFX/ii-p3drovfx). Press **Super** for grouped search. Find the other launcher styles under **Interface → App launcher**.
+
 ### Where is the desktop battery widget?
 
 The base config includes a scalloped battery widget with an animated charge ring, percentage, and charging estimate. Toggle it under **Settings → Desktop → Widgets → Battery** or **Desktop Menu → Widgets → Battery**. Unlock widget positions to move or resize it. See the [battery widget notes](modules/ii/background/widgets/battery/README.md).
@@ -130,6 +142,7 @@ Huge thanks to the creators whose work made this shell possible:
 - **[@end-4](https://github.com/end-4)** — for creating [dots-hyprland](https://github.com/end-4/dots-hyprland) / `illogical-impulse`, the original shell and dotfiles architecture.
 - **[@pctrade](https://github.com/pctrade)** — for creating [end4-pC](https://github.com/pctrade/end4-pC) and [end4-pCpresets](https://github.com/pctrade/end4-pCpresets), on which this fork is built.
 - **[@LilaccFlowerr](https://github.com/LilaccFlowerr)** — for creating [Nebula](https://github.com/LilaccFlowerr/Nebula), from which the clover app launcher and scalloped battery widget were adapted.
+- **[@P3DROVFX](https://github.com/P3DROVFX)** created the [ii tools Android app](https://github.com/P3DROVFX/ii-tools) and [ii-p3drovfx](https://github.com/P3DROVFX/ii-p3drovfx), the source of this fork’s phone integration and screenshot tools.
 
 ---
 

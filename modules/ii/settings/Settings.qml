@@ -28,7 +28,7 @@ Scope {
 
     PanelWindow {
         id: panelWindow
-        visible: GlobalStates.settingsOpen && Config.options.settings.style !== "dashboard"
+        visible: GlobalStates.settingsOpen && (Config.options.settings.style !== "dashboard" || GlobalStates.phoneSettingsRequested)
 
         function hide() {
             GlobalStates.settingsOpen = false;

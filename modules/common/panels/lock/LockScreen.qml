@@ -69,7 +69,8 @@ Scope {
             }
 
             // Unlock the keyring if configured to do so
-            if (Config.options.lock.security.unlockKeyring) root.unlockKeyring(); // Async
+            if (Config.options.lock.security.unlockKeyring && !lockContext.remoteUnlockInProgress && !lockContext.phoneBiometricInProgress)
+                root.unlockKeyring();
 
             // Unlock the screen before exiting, or the compositor will display a
             // fallback lock you can't interact with.
@@ -91,16 +92,38 @@ Scope {
         locked: GlobalStates.screenLocked
         surface: root.sessionLockSurface
         onSecureChanged: {
-            if (lock.secure) GlobalStates.startupLockPending = false;
+            if (lock.secure) {
+                GlobalStates.activeLockContext = lockContext;
+                GlobalStates.startupLockPending = false;
+            } else if (GlobalStates.activeLockContext === lockContext) {
+                GlobalStates.activeLockContext = null;
+            }
         }
+    }
+
+    Timer {
+        id: hyprlockCooldown
+        interval: 1500
     }
 
     function lock() {
         if (Config.options.lock.useHyprlock) {
-            Quickshell.execDetached(["bash", "-c", "pidof hyprlock || hyprlock"]);
+            if (hyprlockCooldown.running) return;
+            // A leftover Hyprlock process can outlive its lock surface.
+            // The compositor arbiters ownership of the session lock.
+            Quickshell.execDetached(["hyprlock"]);
+            hyprlockCooldown.start();
             return;
         }
         GlobalStates.screenLocked = true;
+    }
+
+    Connections {
+        target: GlobalStates
+        function onPhoneLockRequested() {
+            console.info("[LockScreen] Lock requested by ii tools");
+            GlobalStates.screenLocked = true;
+        }
     }
 
     IpcHandler {

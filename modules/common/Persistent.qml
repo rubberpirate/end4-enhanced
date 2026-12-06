@@ -66,6 +66,9 @@ Singleton {
 
             property JsonObject cheatsheet: JsonObject {
                 property int tabIndex: 0
+                property list<string> sectionOrder: []
+                property string keybindPageId: ""
+                property bool keybindSidebarVisible: true
             }
 
             property JsonObject typingTest: JsonObject {
@@ -83,7 +86,47 @@ Singleton {
                 property list<var> activity: []
             }
 
+            property JsonObject phoneCamera: JsonObject {
+                property string lastMode: "wifi"   // "wifi" | "usb"
+                property string lastIp: ""
+                property int lastPort: 4747
+            }
+
+            property JsonObject phoneMic: JsonObject {
+                property string originalDefaultSink: ""
+                property string lastBackend: ""     // "scrcpy" | "droidcam"
+                property string lastMode: "wifi"
+                property string lastIp: ""
+                property int lastPort: 4748
+            }
+
+            property JsonObject screenRecord: JsonObject {
+                property bool active: false
+                property int seconds: 0
+                property bool loading: false
+                property bool paused: false
+            }
+
+
             property JsonObject sidebar: JsonObject {
+                property JsonObject policies: JsonObject {
+                    property int tab: 0
+                        property JsonObject phone: JsonObject {
+                            property string activeDeviceId: ""
+                            property list<string> recentDeviceIds: []
+                            property string cachedNotificationsJson: ""
+                            property JsonObject scrcpy: JsonObject {
+                                property list<string> recentPackages: []
+                                property string hevcEncodersJson: "{}"
+                            }
+                            // Mirror / Webcam / Microphone group at the bottom of the tab
+                            property JsonObject peripherals: JsonObject {
+                                property bool collapsed: false
+                                property int tab: 0
+                            }
+                        }
+                }
+
                 property JsonObject bottomGroup: JsonObject {
                     property bool collapsed: false
                     property int tab: 0

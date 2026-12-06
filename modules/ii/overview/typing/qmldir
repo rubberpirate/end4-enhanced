@@ -1,0 +1,2 @@
+module qs.modules.ii.overview.typing
+singleton TypingKeyboardLayouts 1.0 TypingKeyboardLayouts.qml

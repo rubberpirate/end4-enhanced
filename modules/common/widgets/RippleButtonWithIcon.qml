@@ -8,13 +8,17 @@ RippleButton {
     property string nerdIcon
     property string materialIcon
     property bool materialIconFill: true
+    property color colText: Appearance.colors.colOnSecondaryContainer
+    property int iconPixelSize: Appearance.font.pixelSize.larger
+    property int textPixelSize: Appearance.font.pixelSize.small
+    property bool centerContent: false
     property string mainText: "Button text"
     property Component mainContentComponent: Component {
         StyledText {
             visible: text !== ""
             text: buttonWithIconRoot.mainText
-            font.pixelSize: Appearance.font.pixelSize.small
-            color: Appearance.colors.colOnSecondaryContainer
+            font.pixelSize: buttonWithIconRoot.textPixelSize
+            color: buttonWithIconRoot.colText
         }
     }
     implicitHeight: 35
@@ -32,8 +36,8 @@ RippleButton {
                 active: !nerdIcon
                 sourceComponent: MaterialSymbol {
                     text: buttonWithIconRoot.materialIcon
-                    iconSize: Appearance.font.pixelSize.larger
-                    color: Appearance.colors.colOnSecondaryContainer
+                    iconSize: buttonWithIconRoot.iconPixelSize
+                    color: buttonWithIconRoot.colText
                     fill: buttonWithIconRoot.materialIconFill ? 1 : 0
                 }
             }
@@ -45,12 +49,12 @@ RippleButton {
                     text: buttonWithIconRoot.nerdIcon
                     font.pixelSize: Appearance.font.pixelSize.larger
                     font.family: Appearance.font.family.iconNerd
-                    color: Appearance.colors.colOnSecondaryContainer
+                    color: buttonWithIconRoot.colText
                 }
             }
         }
         Loader {
-            Layout.fillWidth: true
+            Layout.fillWidth: !buttonWithIconRoot.centerContent
             sourceComponent: buttonWithIconRoot.mainContentComponent
             Layout.alignment: Qt.AlignVCenter
         }

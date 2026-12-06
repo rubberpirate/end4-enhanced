@@ -22,6 +22,9 @@ Scope {
     property bool fingerprintsConfigured: false
     property var targetAction: LockContext.ActionEnum.Unlock
     property bool alsoInhibitIdle: false
+    property string remotePassword: ""
+    readonly property bool remoteUnlockInProgress: remotePassword.length > 0
+    property bool phoneBiometricInProgress: false
 
     function resetTargetAction() {
         root.targetAction = LockContext.ActionEnum.Unlock;
@@ -60,12 +63,77 @@ Scope {
     }
 
     function tryUnlock(alsoInhibitIdle = false) {
+        if (root.remoteUnlockInProgress) return;
         root.alsoInhibitIdle = alsoInhibitIdle;
         root.unlockInProgress = true;
 
         stopFingerPam();
 
         pam.start();
+    }
+
+    function tryRemoteUnlock(password): void {
+        if (root.unlockInProgress || pam.active || remotePam.active) {
+            GlobalStates.remoteUnlockFinished(false, "busy");
+            return;
+        }
+        stopFingerPam();
+        passwordClearTimer.stop();
+        root.remotePassword = password;
+        root.unlockInProgress = true;
+        if (remotePam.start() === false && root.remoteUnlockInProgress)
+            root.completeRemoteUnlock(false, "unavailable");
+    }
+
+    function tryRemoteBiometricUnlock(): string {
+        if (GlobalStates.activeLockContext !== root || !GlobalStates.screenLocked)
+            return "unavailable";
+        if (root.unlockInProgress || pam.active || remotePam.active)
+            return "busy";
+        stopFingerPam();
+        root.alsoInhibitIdle = false;
+        root.phoneBiometricInProgress = true;
+        root.unlocked(LockContext.ActionEnum.Unlock);
+        root.phoneBiometricInProgress = false;
+        return "";
+    }
+
+    function completeRemoteUnlock(ok, code): void {
+        if (!root.remoteUnlockInProgress) return;
+        if (ok && GlobalStates.activeLockContext === root && GlobalStates.screenLocked) {
+            root.alsoInhibitIdle = false;
+            root.unlocked(LockContext.ActionEnum.Unlock);
+        } else {
+            if (ok) code = "unavailable";
+            ok = false;
+        }
+        root.remotePassword = "";
+        root.unlockInProgress = false;
+        GlobalStates.remoteUnlockFinished(ok, code);
+        if (!ok && GlobalStates.screenLocked) root.tryFingerUnlock();
+    }
+
+    function cancelRemoteUnlock(): void {
+        if (!root.remoteUnlockInProgress) return;
+        root.remotePassword = "";
+        root.unlockInProgress = false;
+        if (remotePam.active) remotePam.abort();
+        if (GlobalStates.screenLocked) root.tryFingerUnlock();
+    }
+
+    PamContext {
+        id: remotePam
+        onPamMessage: {
+            if (!responseRequired) return;
+            if (responseVisible) {
+                root.cancelRemoteUnlock();
+                GlobalStates.remoteUnlockFinished(false, "unavailable");
+            } else {
+                respond(root.remotePassword);
+            }
+        }
+        onError: root.completeRemoteUnlock(false, "unavailable")
+        onCompleted: result => root.completeRemoteUnlock(result === PamResult.Success, result === PamResult.Success ? "" : "wrong_password")
     }
 
     function tryFingerUnlock() {

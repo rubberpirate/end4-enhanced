@@ -67,8 +67,10 @@ ShellRoot {
     Timer {
         interval: 3100; running: true
         onTriggered: {
-            const input = root.find(sheet.window.contentItem, i => typeof i.selectAll === "function");
+            root.check(sheet.window !== null, "cheatsheet stays open while typing");
+            if (!sheet.window) return;
             const viewport = root.find(sheet.window.contentItem, i => i.engine !== undefined && i.targetWords !== undefined);
+            const input = root.find(sheet.window.contentItem, i => i.objectName === "typingInput");
             root.check(input !== null && input.activeFocus, "typing input receives keyboard focus");
             if (input && viewport) {
                 input.text = viewport.engine.targetText.slice(0, 1);

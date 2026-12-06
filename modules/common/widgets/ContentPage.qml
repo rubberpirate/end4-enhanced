@@ -9,6 +9,7 @@ Item {
     id: root
     clip: true
 
+    property alias contentY: flickable.contentY
     property real baseWidth: 600
     property bool forceWidth: false
     property real bottomContentPadding: Config.options.settings.style === "minimal" ? 40 : 90

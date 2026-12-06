@@ -620,7 +620,16 @@ ContentPage {
             GroupedList {
                 ConfigSwitch {
                     buttonIcon: "search"
-                    text: Translation.tr("Use old app launcher")
+                    text: Translation.tr("Grouped search launcher")
+                    checked: Config.options.launcher.groupedSearch && !Config.options.launcher.useLegacy
+                    onCheckedChanged: {
+                        if (checked) Config.options.launcher.useLegacy = false;
+                        Config.options.launcher.groupedSearch = checked;
+                    }
+                }
+                ConfigSwitch {
+                    buttonIcon: "space_dashboard"
+                    text: Translation.tr("Use overview launcher")
                     checked: Config.options.launcher.useLegacy
                     onCheckedChanged: Config.options.launcher.useLegacy = checked
                 }
@@ -628,7 +637,7 @@ ContentPage {
                     buttonIcon: "palette"
                     text: Translation.tr("Launcher skin")
                     description: Translation.tr("Choose the clover or Ben 10 Omnitrix dial")
-                    enabled: !Config.options.launcher.useLegacy
+                    enabled: !Config.options.launcher.useLegacy && !Config.options.launcher.groupedSearch
                     currentValue: Config.options.launcher.skin
                     onSelected: newValue => Config.options.launcher.skin = newValue
                     model: [
@@ -1200,6 +1209,21 @@ ContentPage {
             icon: "screenshot_frame_2"
             shape: MaterialShape.Shape.PuffyDiamond
             title: Translation.tr("Region selector (screen snipping/Google Lens)")
+
+            GroupedList {
+                ConfigSwitch {
+                    buttonIcon: "image"
+                    text: Translation.tr("Screenshot preview")
+                    checked: Config.options.regionSelector.enableOverlay
+                    onCheckedChanged: Config.options.regionSelector.enableOverlay = checked
+                }
+                ConfigSwitch {
+                    buttonIcon: "draw"
+                    text: Translation.tr("Inline screenshot editor")
+                    checked: Config.options.regionSelector.annotation.enableInlineEditor
+                    onCheckedChanged: Config.options.regionSelector.annotation.enableInlineEditor = checked
+                }
+            }
 
             ContentSubsection {
                 title: Translation.tr("Hint target regions")

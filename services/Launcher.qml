@@ -58,7 +58,7 @@ Singleton {
         clearRequested();
     }
     function openWallpapers() {
-        if (Config.options.launcher.useLegacy) {
+        if (Config.options.launcher.useLegacy || GlobalStates.groupedLauncher) {
             GlobalStates.overviewOpen = false;
             Wallpapers.toggleSelector();
             return;
@@ -91,7 +91,7 @@ Singleton {
 
     function close() { GlobalStates.closeAppLauncher(); }
     function open() { reset(); GlobalStates.openAppLauncher(); }
-    function toggle() { if (Config.options.launcher.useLegacy) GlobalStates.toggleAppLauncher(); else GlobalStates.launcherOpen ? close() : open(); }
+    function toggle() { if (Config.options.launcher.useLegacy || GlobalStates.groupedLauncher) GlobalStates.toggleAppLauncher(); else GlobalStates.launcherOpen ? close() : open(); }
 
     function activate(item) {
         if (!item) return;

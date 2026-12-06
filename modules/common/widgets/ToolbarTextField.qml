@@ -8,6 +8,14 @@ TextField {
     id: filterField
     ContextMenu.menu: StyledTextEditMenu { editor: filterField }
 
+    property Item keyNavTarget: null
+    Keys.onPressed: event => {
+        if ((event.key === Qt.Key_Control || (event.modifiers & Qt.ControlModifier)) && keyNavTarget) {
+            keyNavTarget.forceActiveFocus();
+            event.accepted = false;
+        }
+    }
+
     property alias colBackground: background.color
 
     Layout.fillHeight: true

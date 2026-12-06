@@ -183,6 +183,48 @@ Singleton {
         onTriggered: refreshCountdown()
     }
 
+    readonly property var countdowns: countdownDuration > 0 ? [{
+        id: "countdown",
+        label: Translation.tr("Countdown"),
+        paused: !countdownRunning,
+        remaining: countdownSecondsLeft * 1000,
+        durationSeconds: countdownDuration,
+        endsAt: (countdownStart + countdownDuration) * 1000
+    }] : []
+
+    function skipPomodoroPhase(): void {
+        const wasRunning = root.pomodoroRunning;
+        Persistent.states.timer.pomodoro.start = root.getCurrentTimeInSeconds() - root.pomodoroLapDuration;
+        root.refreshPomodoro();
+        Persistent.states.timer.pomodoro.running = wasRunning;
+    }
+
+    function findCountdown(id) {
+        return root.countdowns.find(timer => timer.id === id);
+    }
+    function pauseCountdown(id): void {
+        if (root.findCountdown(id) && root.countdownRunning) root.toggleCountdown();
+    }
+    function resumeCountdown(id): void {
+        if (root.findCountdown(id) && !root.countdownRunning) root.toggleCountdown();
+    }
+    function restartCountdown(id): void {
+        if (!root.findCountdown(id)) return;
+        Persistent.states.timer.countdown.start = root.getCurrentTimeInSeconds();
+        root.countdownSecondsLeft = root.countdownDuration;
+    }
+    function extendCountdown(id, seconds): void {
+        if (root.findCountdown(id)) root.addCountdownMinutes(seconds / 60);
+    }
+    function removeCountdown(id): void {
+        if (root.findCountdown(id)) root.resetCountdown();
+    }
+    function addCountdownSeconds(seconds): void {
+        root.resetCountdown();
+        root.addCountdownMinutes(seconds / 60);
+        root.toggleCountdown();
+    }
+
     // Adds minutes to the countdown. Works whether paused or running.
     function addCountdownMinutes(minutes) {
         const addSeconds = minutes * 60;

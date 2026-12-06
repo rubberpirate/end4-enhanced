@@ -15,6 +15,63 @@ Singleton {
     id: root
 
     property string query: ""
+    property var matchingPaths: []
+    property var matchingProcesses: []
+    property string confirmProcess: ""
+
+    Process {
+        id: processSearch
+        property string request: ""
+        command: ["ps", "-u", Quickshell.env("USER"), "-o", "pid=,pcpu=,pmem=,comm=", "--sort=-pcpu"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (processSearch.request !== root.query) return;
+                const needle = processSearch.request.toLowerCase().trim();
+                root.matchingProcesses = text.split("\n")
+                    .map(line => line.trim().match(/^(\d+)\s+([\d.]+)\s+([\d.]+)\s+(.+)$/))
+                    .filter(match => match && match[4].toLowerCase().includes(needle))
+                    .slice(0, 4);
+            }
+        }
+    }
+
+    onQueryChanged: {
+        fileSearch.running = false;
+        matchingPaths = [];
+        processSearch.running = false;
+        matchingProcesses = [];
+        confirmProcess = "";
+        fileDebounce.restart();
+    }
+
+    Timer {
+        id: fileDebounce
+        interval: 250
+        onTriggered: {
+            const query = root.query.trim();
+            if (!GlobalStates.launcherSearchOnly || query.length < 3 || query.length > 120)
+                return;
+            const prefixes = Config.options.search.prefix;
+            if ([prefixes.action, prefixes.app, prefixes.clipboard, prefixes.emojis, prefixes.symbols,
+                 prefixes.math, prefixes.shellCommand, prefixes.webSearch].some(prefix => prefix && query.startsWith(prefix)))
+                return;
+            processSearch.request = root.query;
+            processSearch.running = Quickshell.env("USER") !== "";
+            fileSearch.command = ["fd", "--ignore-case", "--fixed-strings", "--max-results", "12",
+                "--absolute-path", "--color", "never", "--print0", "--", query, FileUtils.trimFileProtocol(Directories.home)];
+            fileSearch.request = root.query;
+            fileSearch.running = true;
+        }
+    }
+
+    Process {
+        id: fileSearch
+        property string request: ""
+        stdout: StdioCollector {
+            onStreamFinished: if (fileSearch.request === root.query)
+                root.matchingPaths = text.split("\0").filter(Boolean)
+        }
+    }
 
     function ensurePrefix(prefix) {
         if ([Config.options.search.prefix.action, Config.options.search.prefix.app, Config.options.search.prefix.clipboard, Config.options.search.prefix.emojis, Config.options.search.prefix.symbols, Config.options.search.prefix.math, Config.options.search.prefix.shellCommand, Config.options.search.prefix.webSearch,].some(i => root.query.startsWith(i))) {
@@ -349,7 +406,9 @@ Singleton {
 
         ////////////////// Init ///////////////////
         nonAppResultsTimer.restart();
+        const actionCategory = Translation.tr("Actions & shortcuts");
         const mathResultObject = resultComp.createObject(null, {
+            category: actionCategory,
             name: root.mathResult,
             verb: Translation.tr("Copy"),
             type: Translation.tr("Math result"),
@@ -362,6 +421,7 @@ Singleton {
         });
         const appResultObjects = AppSearch.fuzzyQuery(StringUtils.cleanPrefix(root.query, Config.options.search.prefix.app)).map(entry => {
             return resultComp.createObject(null, {
+                category: Translation.tr("Applications"),
                 type: Translation.tr("App"),
                 id: entry.id,
                 name: entry.name,
@@ -401,6 +461,7 @@ Singleton {
         const settingsResults = settingsEntries.map(entry => {
             const breadcrumb = entry.kind === "page" ? Translation.tr("Settings") : [entry.pageName, entry.kind === "option" ? entry.section : "", entry.kind === "option" ? entry.subsection : ""].filter(part => part).join(" › ");
             return resultComp.createObject(null, {
+                category: Translation.tr("Settings"),
                 control: entry.kind === "option" ? SettingsQuickControls.find(entry.pageId, entry.rawSection, entry.rawSubsection, entry.rawLabel) : null,
                 name: entry.label,
                 comment: breadcrumb,
@@ -415,6 +476,7 @@ Singleton {
             });
         });
         const commandResultObject = resultComp.createObject(null, {
+            category: actionCategory,
             name: StringUtils.cleanPrefix(root.query, Config.options.search.prefix.shellCommand).replace("file://", ""),
             verb: Translation.tr("Run"),
             type: Translation.tr("Command"),
@@ -431,6 +493,7 @@ Singleton {
             }
         });
         const webSearchResultObject = resultComp.createObject(null, {
+            category: actionCategory,
             name: StringUtils.cleanPrefix(root.query, Config.options.search.prefix.webSearch),
             verb: Translation.tr("Search"),
             type: Translation.tr("Web search"),
@@ -451,6 +514,7 @@ Singleton {
                 return resultComp.createObject(null, {
                     name: root.query.startsWith(actionString) ? root.query : actionString,
                     verb: Translation.tr("Run"),
+                    category: actionCategory,
                     type: Translation.tr("Action"),
                     iconName: 'settings_suggest',
                     iconType: LauncherSearchResult.IconType.Material,
@@ -468,12 +532,24 @@ Singleton {
         const wallpaperQuery = root.query.trim().toLowerCase();
         if (wallpaperQuery.length > 0 && ["wallpaper", Translation.tr("Wallpaper").toLowerCase()].some(name => name.startsWith(wallpaperQuery))) {
             result.push(resultComp.createObject(null, {
+                category: actionCategory,
                 name: Translation.tr("Wallpaper"),
                 verb: Translation.tr("Choose"),
                 type: Translation.tr("Action"),
                 iconName: "wallpaper",
                 iconType: LauncherSearchResult.IconType.Material,
                 execute: () => Launcher.openWallpapers()
+            }));
+        }
+        if (GlobalStates.launcherSearchOnly && Translation.tr("Screenshots").toLowerCase().startsWith(root.query.trim().toLowerCase())) {
+            result.push(resultComp.createObject(null, {
+                category: actionCategory,
+                type: Translation.tr("Action"),
+                name: Translation.tr("Screenshots"),
+                verb: Translation.tr("Open"),
+                iconName: "screenshot",
+                iconType: LauncherSearchResult.IconType.Material,
+                execute: () => Quickshell.execDetached(["qs", "-p", Quickshell.shellPath("shell.qml"), "ipc", "call", "region", "history"])
             }));
         }
         const startsWithNumber = /^\d/.test(root.query);
@@ -505,6 +581,49 @@ Singleton {
                 result.push(webSearchResultObject);
         }
         
+        if (GlobalStates.launcherSearchOnly) {
+            const fileResults = root.matchingPaths.map(path => {
+                const cleanPath = path.replace(/\/$/, "");
+                const slash = cleanPath.lastIndexOf("/");
+                const url = "file://" + cleanPath.split("/").map(encodeURIComponent).join("/");
+                return resultComp.createObject(null, {
+                    category: Translation.tr("Files & folders"),
+                    type: Translation.tr("File"),
+                    rawValue: path,
+                    name: cleanPath.slice(slash + 1),
+                    comment: cleanPath.slice(0, slash),
+                    iconName: path.endsWith("/") ? "folder_open" : "description",
+                    iconType: LauncherSearchResult.IconType.Material,
+                    verb: Translation.tr("Open"),
+                    execute: () => Qt.openUrlExternally(url)
+                });
+            });
+            const processes = root.matchingProcesses.map(match => {
+                const [, pid, cpu, memory, name] = match;
+                const confirming = root.confirmProcess === pid;
+                return resultComp.createObject(null, {
+                    category: actionCategory,
+                    type: Translation.tr("Process"),
+                    name,
+                    rawValue: pid,
+                    comment: confirming
+                        ? Translation.tr("Activate again to terminate PID %1").arg(pid)
+                        : Translation.tr("Process · PID %1 · CPU %2% · RAM %3%").arg(pid).arg(cpu).arg(memory),
+                    iconName: "cancel",
+                    iconType: LauncherSearchResult.IconType.Material,
+                    keepOpen: !confirming,
+                    verb: confirming ? Translation.tr("Confirm") : Translation.tr("Quit"),
+                    execute: () => {
+                        if (confirming)
+                            Quickshell.execDetached(["sh", "-c", '[ "$(cat "/proc/$1/comm" 2>/dev/null)" = "$2" ] && kill -TERM "$1"', "sh", pid, name]);
+                        else
+                            root.confirmProcess = pid;
+                    }
+                });
+            });
+            const actions = result.filter(item => item.category === actionCategory);
+            return appResultObjects.slice(0, 8).concat(processes, actions.slice(0, 4), settingsResults, fileResults);
+        }
         return result;
     }
 

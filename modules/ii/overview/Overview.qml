@@ -32,7 +32,8 @@ Scope {
 
         WlrLayershell.namespace: "quickshell:overview"
         WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.keyboardFocus: GlobalStates.overviewOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: !GlobalStates.overviewOpen ? WlrKeyboardFocus.None
+            : GlobalStates.launcherSearchOnly ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
         color: "transparent"
 
         // While a window preview is being dragged, take input over the whole screen.
@@ -64,6 +65,7 @@ Scope {
                         searchWidget.cancelSearch();
                     }
                     GlobalFocusGrab.addDismissable(panelWindow);
+                    Qt.callLater(searchWidget.focusSearchInput);
                 }
             }
         }
@@ -108,7 +110,7 @@ Scope {
                 top: parent.top
                 topMargin: panelWindow.barOverlapActive
                     ? Appearance.sizes.barHeight - Config.options.bar.frameThickness
-                    : 0
+                    : GlobalStates.launcherSearchOnly && !Config.options.bar.bottom ? Appearance.sizes.barHeight : 0
             }
             spacing: -8
 
@@ -133,6 +135,7 @@ Scope {
 
             SearchWidget {
                 id: searchWidget
+                grouped: GlobalStates.launcherSearchOnly
                 anchors.horizontalCenter: parent.horizontalCenter
                 Synchronizer on searchingText {
                     property alias source: panelWindow.searchingText
@@ -141,7 +144,7 @@ Scope {
 
             Loader {
                 id: overviewLoader
-                active: GlobalStates.overviewOpen && (Config?.options.overview.enable ?? true)
+                active: GlobalStates.overviewOpen && !GlobalStates.launcherSearchOnly && (Config?.options.overview.enable ?? true)
                 sourceComponent: (Config?.options.overview.style ?? "default") === "niri" ? niriComponent : defaultComponent
 
                 Component {
@@ -169,6 +172,7 @@ Scope {
             GlobalStates.overviewOpen = false;
             return;
         }
+        GlobalStates.launcherSearchOnly = false;
         overviewScope.dontAutoCancelSearch = true;
         panelWindow.setSearchingText(Config.options.search.prefix.clipboard);
         GlobalStates.overviewOpen = true;
@@ -179,6 +183,7 @@ Scope {
             GlobalStates.overviewOpen = false;
             return;
         }
+        GlobalStates.launcherSearchOnly = false;
         overviewScope.dontAutoCancelSearch = true;
         panelWindow.setSearchingText(Config.options.search.prefix.emojis);
         GlobalStates.overviewOpen = true;
@@ -189,6 +194,7 @@ Scope {
             GlobalStates.overviewOpen = false;
             return;
         }
+        GlobalStates.launcherSearchOnly = false;
         overviewScope.dontAutoCancelSearch = true;
         panelWindow.setSearchingText(Config.options.search.prefix.symbols);
         GlobalStates.overviewOpen = true;
@@ -201,7 +207,8 @@ Scope {
             GlobalStates.toggleAppLauncher();
         }
         function workspacesToggle() {
-            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
+            if (GlobalStates.launcherSearchOnly) GlobalStates.launcherSearchOnly = false;
+            else GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
         }
         function close() {
             GlobalStates.overviewOpen = false;
@@ -239,7 +246,8 @@ Scope {
         description: "Toggles overview on press"
 
         onPressed: {
-            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
+            if (GlobalStates.launcherSearchOnly) GlobalStates.launcherSearchOnly = false;
+            else GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
         }
     }
     CompositorGlobalShortcut {

@@ -8,6 +8,9 @@ import qs.modules.common.widgets
  */
 RippleButton {
     id: root
+    property int iconSize: 26
+    property bool showShortcutHints: false
+    property string shortcut: ""
     property string iconText: "add"
     property bool expanded: false
     property real baseSize: 56
@@ -19,6 +22,10 @@ RippleButton {
     colBackgroundHover: Appearance.colors.colPrimaryContainerHover
     colRipple: Appearance.colors.colPrimaryContainerActive
     property color colOnBackground: Appearance.colors.colOnPrimaryContainer
+    StyledToolTip {
+        text: root.shortcut
+        extraVisibleCondition: root.shortcut.length > 0 && (root.hovered || root.showShortcutHints)
+    }
     contentItem: Row {
         id: contentRowLayout
         property real horizontalMargins: (root.baseSize - icon.width) / 2
@@ -34,7 +41,7 @@ RippleButton {
             anchors.verticalCenter: parent.verticalCenter
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            iconSize: 26
+            iconSize: root.iconSize
             color: root.colOnBackground
             text: root.iconText
         }

@@ -16,8 +16,13 @@ import qs.modules.ii.overview
 import qs.modules.ii.cheatsheet
 import qs.modules.ii.launcher
 import qs.modules.ii.polkit
+import qs.modules.ii.presenter
+import qs.modules.ii.phoneCallPopup
+import qs.modules.ii.phoneFilePopup
+import qs.modules.ii.localSendPopup
 import qs.modules.ii.settings
 import qs.modules.ii.regionSelector
+import qs.modules.ii.screenshotOverlay
 import qs.modules.ii.screenCorners
 import qs.modules.ii.screenTranslator
 import qs.modules.ii.sessionScreen
@@ -45,7 +50,12 @@ Scope {
     PanelLoader { component: LauncherWindow {} }
     PanelLoader { component: Cheatsheet {} }
     PanelLoader { component: Polkit {} }
+    PanelLoader { component: PresenterLaser {} }
+    PanelLoader { component: PhoneCallPopup {} }
+    PanelLoader { component: PhoneFilePopup {} }
+    PanelLoader { component: LocalSendPopup {} }
     PanelLoader { component: RegionSelector {} }
+    PanelLoader { component: ScreenshotOverlay {} }
     PanelLoader { component: ScreenCorners {} }
     PanelLoader { component: ScreenTranslator {} }
     PanelLoader { component: SessionScreen {} }

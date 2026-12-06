@@ -48,6 +48,15 @@ Singleton {
         return !!(/^\d+\t\[\[.*binary data.*\d+x\d+.*\]\]$/.test(entry))
     }
 
+    readonly property var pinnedEntries: (Config.options.search.clipboardPins ?? [])
+        .map(pin => root.entries.find(entry => root.entryId(entry) === pin.id)
+            ?? (pin.text ? pin.id + "\t" + pin.text : ""))
+        .filter(Boolean)
+
+    function entryKey(entry) {
+        return root.entryId(entry);
+    }
+
     function entryId(entry) {
         return entry.split("\t")[0]
     }

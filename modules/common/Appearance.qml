@@ -6,6 +6,8 @@ pragma ComponentBehavior: Bound
 
 Singleton {
     id: root
+    readonly property real animMultiplier: 1
+    readonly property bool reducedMotion: false
     property QtObject m3colors
     property QtObject animation
     property QtObject animationCurves
@@ -131,6 +133,7 @@ Singleton {
         }
         property color colSubtext: m3colors.m3outline
         // Layer 0
+        readonly property color colSuccess: m3colors.m3tertiary
         property color colLayer0Base: ColorUtils.mix(m3colors.m3background, m3colors.m3primary, Config.options.appearance.extraBackgroundTint ? 0.99 : 1)
         property color colLayer0: ColorUtils.transparentize(colLayer0Base, root.backgroundTransparency)
         property color colUiBackground: Config?.options.appearance.uiBackground === "oled" ? ColorUtils.transparentize("#000000", root.backgroundTransparency) : colLayer0
@@ -222,6 +225,7 @@ Singleton {
     }
 
     rounding: QtObject {
+        readonly property real scale: 1
         property int unsharpen: 2
         property int unsharpenmore: 6
         property int verysmall: 8
@@ -253,6 +257,7 @@ Singleton {
             property var numbers: ({
                 "wght": 450,
             })
+            property var titleRounded: title
             property var title: ({ // Slightly bold weight for title
                 "wght": 550, // Weight (Lowered to compensate for increased grade)
             })
@@ -440,6 +445,8 @@ Singleton {
     
 
     sizes: QtObject {
+        readonly property int minimumTouchTarget: 44
+        readonly property int toolbarHeight: 48
         property real baseBarHeight: 40
         property real barHeight: Config.options.bar.cornerStyle === 1 ? 
             (baseBarHeight + root.sizes.hyprlandGapsOut * 2) : (Config.options.bar.cornerStyle === 4 || Config.options.bar.cornerStyle === 5 || Config.options.bar.cornerStyle === 6) ? baseBarHeight + 4 : baseBarHeight

@@ -5,6 +5,7 @@ import qs.modules.common.widgets
 
 ColumnLayout {
     id: root
+    property string icon: ""
     property string title: ""
     property string tooltip: ""
     default property alias data: sectionContent.data
@@ -40,6 +41,12 @@ ColumnLayout {
     spacing: 2
 
     RowLayout {
+        MaterialSymbol {
+            visible: root.icon.length > 0
+            text: root.icon
+            iconSize: Appearance.font.pixelSize.normal
+            color: Appearance.colors.colPrimary
+        }
         ContentSubsectionLabel {
             visible: root.title && root.title.length > 0
             text: root.title

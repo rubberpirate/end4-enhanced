@@ -5,7 +5,10 @@ import QtQuick.Effects
 
 Switch {
     id: root
-    property real scale: 0.75
+    property real sizeScale: 0.75
+    property real scale: sizeScale
+    property bool isPressed: pressed || down
+    property color activeThumbColor: Appearance.colors.colPrimary
     implicitHeight: 30 * root.scale
     implicitWidth: 52 * root.scale
 
@@ -38,13 +41,13 @@ Switch {
         readonly property real pad: 2 * root.scale
         readonly property real stretchExtra: 4 * root.scale
 
-        width: (root.pressed || root.down)
+        width: root.isPressed
             ? thumbSize + stretchExtra
             : thumbSize
         height: thumbSize
         radius: Appearance.rounding.full
 
-        color: Appearance.colors.colPrimary
+        color: root.checked ? root.activeThumbColor : Appearance.colors.colPrimary
 
         layer.enabled: true
         layer.effect: MultiEffect {
@@ -58,7 +61,7 @@ Switch {
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
         anchors.leftMargin: root.checked
-            ? ((root.pressed || root.down)
+            ? (root.isPressed
                 ? parent.width - width - pad - stretchExtra
                 : parent.width - width - pad)
             : pad

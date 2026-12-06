@@ -22,7 +22,7 @@ RippleButton {
     colBackgroundToggled: "transparent"
     colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
     colRippleToggled: Appearance.colors.colSecondaryContainerActive
-    toggled: Config.options.launcher.useLegacy ? GlobalStates.overviewOpen : GlobalStates.launcherOpen
+    toggled: GlobalStates.groupedLauncher ? GlobalStates.launcherSearchOnly : Config.options.launcher.useLegacy ? GlobalStates.overviewOpen : GlobalStates.launcherOpen
 
     onPressed: {
         GlobalStates.toggleAppLauncher();

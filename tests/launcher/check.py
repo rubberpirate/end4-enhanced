@@ -19,6 +19,7 @@ with tempfile.TemporaryDirectory(prefix="end4-launcher-check-") as directory:
         (temp / name).mkdir()
     (temp / "config/illogical-impulse").mkdir()
     configuration = json.loads((repo / "config/illogical-impulse/config.json").read_text())
+    configuration["launcher"]["groupedSearch"] = False
     configuration["launcher"]["skin"] = args.skin
     (temp / "config/illogical-impulse/config.json").write_text(json.dumps(configuration))
     wallpapers = temp / "wallpapers"

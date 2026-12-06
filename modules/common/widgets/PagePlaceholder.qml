@@ -6,6 +6,14 @@ import qs.modules.common.widgets
 Item {
     id: root
 
+    property bool animateIconOnShow: true
+    property alias titlePixelSize: widgetNameText.font.pixelSize
+    property alias descriptionPixelSize: widgetDescriptionText.font.pixelSize
+    property bool fillParent: true
+    property alias iconSize: shapeWidget.iconSize
+    property alias iconPadding: shapeWidget.padding
+    implicitWidth: content.implicitWidth
+    implicitHeight: content.implicitHeight
     property bool shown: true
     property real minIconHeight: 0
     property alias icon: shapeWidget.text
@@ -17,7 +25,7 @@ Item {
     opacity: shown ? 1 : 0
     visible: opacity > 0
     anchors {
-        fill: parent
+        fill: root.fillParent ? parent : undefined
         topMargin: -30 * (1 - opacity)
         bottomMargin: 30 * (1 - opacity)
     }
@@ -27,6 +35,7 @@ Item {
     }
 
     ColumnLayout {
+        id: content
         anchors.centerIn: parent
         spacing: 5
 
@@ -36,7 +45,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             padding: 12
             iconSize: 56
-            rotation: -30 * (1 - root.opacity)
+            rotation: root.animateIconOnShow ? -30 * (1 - root.opacity) : 0
         }
         StyledText {
             id: widgetNameText

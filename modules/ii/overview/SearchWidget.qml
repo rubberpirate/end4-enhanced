@@ -15,6 +15,7 @@ import qs.modules.common.functions
 Item { // Wrapper
     id: root
 
+    property bool grouped: false
     readonly property string xdgConfigHome: Directories.config
     readonly property int typingDebounceInterval: 200
     readonly property int typingResultLimit: 15 // Should be enough to cover the whole view
@@ -199,7 +200,7 @@ Item { // Wrapper
         clip: true
         implicitWidth: columnLayout.implicitWidth
         implicitHeight: columnLayout.implicitHeight
-        radius: searchBar.height / 2 + searchBar.verticalPadding
+        radius: root.grouped ? 26 : searchBar.height / 2 + searchBar.verticalPadding
         color: Appearance.colors.colUiSurfaceContainer
 
         Behavior on implicitHeight {
@@ -229,6 +230,7 @@ Item { // Wrapper
             SearchBar {
                 id: searchBar
                 property real verticalPadding: 4
+                grouped: root.grouped
                 Layout.fillWidth: true
                 Layout.leftMargin: 10
                 Layout.rightMargin: 4
@@ -241,7 +243,7 @@ Item { // Wrapper
 
             Rectangle {
                 // Separator
-                visible: root.showResults
+                visible: root.showResults && !root.grouped
                 Layout.fillWidth: true
                 height: 1
                 color: Appearance.colors.colOutlineVariant
@@ -251,7 +253,25 @@ Item { // Wrapper
                 id: appResults
                 visible: root.showResults
                 Layout.fillWidth: true
-                implicitHeight: Math.min(600, appResults.contentHeight + topMargin + bottomMargin)
+                implicitHeight: Math.min(root.grouped ? 444 : 600, appResults.contentHeight + topMargin + bottomMargin)
+                section.property: root.grouped ? "category" : ""
+                section.delegate: RowLayout {
+                    required property string section
+                    x: 14
+                    height: 29
+                    spacing: 8
+                    MaterialSymbol {
+                        text: ({
+                            [Translation.tr("Applications")]: "apps",
+                            [Translation.tr("Actions & shortcuts")]: "bolt",
+                            [Translation.tr("Settings")]: "settings",
+                            [Translation.tr("Files & folders")]: "folder_open"
+                        })[parent.section] ?? "search"
+                        iconSize: 16
+                        color: Appearance.colors.colSubtext
+                    }
+                    StyledText { text: parent.section }
+                }
                 clip: true
                 topMargin: 10
                 bottomMargin: 10
@@ -304,6 +324,7 @@ Item { // Wrapper
                     anchors.left: parent?.left
                     anchors.right: parent?.right
                     entry: modelData
+                    grouped: root.grouped
                     onSelectedChanged: root.setPreviewItem(searchItem, selected)
                     Component.onDestruction: root.setPreviewItem(searchItem, false)
                     query: StringUtils.cleanOnePrefix(root.searchingText, [Config.options.search.prefix.action, Config.options.search.prefix.app, Config.options.search.prefix.clipboard, Config.options.search.prefix.emojis, Config.options.search.prefix.symbols, Config.options.search.prefix.math, Config.options.search.prefix.shellCommand, Config.options.search.prefix.webSearch])

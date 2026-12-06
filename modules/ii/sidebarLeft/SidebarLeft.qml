@@ -214,8 +214,30 @@ Scope { // Scope
                 }
             }
 
+            Region {
+                id: phoneMirrorInputRegion
+                intersection: Intersection.Subtract
+                x: GlobalStates.policiesPointerHole.x
+                y: GlobalStates.policiesPointerHole.y
+                width: GlobalStates.policiesPointerHole.width
+                height: GlobalStates.policiesPointerHole.height
+            }
             mask: Region {
                 item: panelWindow.animatedEntrance ? fullMaskArea : sidebarLeftBackground
+                regions: GlobalStates.policiesPointerHoleActive ? [phoneMirrorInputRegion] : []
+            }
+
+            Binding {
+                target: GlobalStates
+                property: "policiesSurfaceNamespace"
+                value: "quickshell:sidebarLeft"
+                when: panelWindow.visible
+            }
+            Binding {
+                target: GlobalStates
+                property: "policiesSurfaceScreen"
+                value: panelWindow.screen?.name ?? ""
+                when: panelWindow.visible
             }
 
             onVisibleChanged: {
@@ -228,7 +250,7 @@ Scope { // Scope
             Connections {
                 target: GlobalFocusGrab
                 function onDismissed() {
-                    panelWindow.hide();
+                    if (!GlobalStates.policiesHoldOpen) panelWindow.hide();
                 }
             }
 

@@ -31,5 +31,7 @@ QtObject {
     property list<string> keywords: []
 
     // Extra stuff to allow for more flexibility
+    property bool keepOpen: false
+    property string key: type + ":" + id + ":" + name + ":" + rawValue
     property string category: type
 }

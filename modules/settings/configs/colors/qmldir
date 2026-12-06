@@ -1,0 +1,3 @@
+module qs.modules.settings.configs.colors
+ColorsChip 1.0 ColorsChip.qml
+ColorsFeatureTile 1.0 ColorsFeatureTile.qml

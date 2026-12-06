@@ -2,3 +2,8 @@ translations/es_MX.json
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# ii link helper and local build stamp
+/scripts/iiLink/ii_link
+/scripts/iiLink/.ii_link.stamp
+/scripts/iiLink/ii_link_src/target/

@@ -16,6 +16,13 @@ Button {
     property real buttonRadius: Appearance?.rounding?.small ?? 4
     property real buttonRadiusPressed: buttonRadius
     property real buttonEffectiveRadius: root.down ? root.buttonRadiusPressed : root.buttonRadius
+    property real topLeftRadius: buttonEffectiveRadius
+    property real topRightRadius: buttonEffectiveRadius
+    property real bottomLeftRadius: buttonEffectiveRadius
+    property real bottomRightRadius: buttonEffectiveRadius
+    property alias borderColor: root.colBorder
+    property color colBackgroundActive: colBackgroundHover
+    property color colBackgroundToggledActive: colBackgroundToggledHover
     property int rippleDuration: 1200
     property bool rippleEnabled: true
     property var downAction // When left clicking (down)
@@ -41,9 +48,9 @@ Button {
 
     opacity: root.enabled ? 1 : 0.4
     property color buttonColor: ColorUtils.transparentize(root.toggled ? 
-        (root.hovered ? colBackgroundToggledHover : 
+        (root.down ? colBackgroundToggledActive : root.hovered ? colBackgroundToggledHover :
             colBackgroundToggled) :
-        (root.hovered ? (root.glassActive ? ColorUtils.transparentize(colBackgroundHover, 0.6) : colBackgroundHover) : 
+        (root.down ? colBackgroundActive : root.hovered ? (root.glassActive ? ColorUtils.transparentize(colBackgroundHover, 0.6) : colBackgroundHover) :
             (root.glassActive ? "transparent" : colBackground)), root.enabled ? 0 : 1)
     property color rippleColor: root.toggled ? colRippleToggled : colRipple
 
@@ -153,6 +160,10 @@ Button {
     background: Rectangle {
         id: buttonBackground
         radius: root.buttonEffectiveRadius
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
         implicitHeight: 30
 
         color: root.buttonColor
@@ -168,6 +179,10 @@ Button {
                 width: buttonBackground.width
                 height: buttonBackground.height
                 radius: root.buttonEffectiveRadius
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
             }
         }
 

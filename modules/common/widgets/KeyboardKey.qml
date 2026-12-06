@@ -3,6 +3,8 @@ import QtQuick
 
 Rectangle {
     id: root
+    property color textColor: Appearance.colors.colOnLayer0
+    property bool fitText: false
     property string key
 
     property real horizontalPadding: 6
@@ -37,6 +39,12 @@ Rectangle {
             anchors.centerIn: parent
             font.family: Appearance.font.family.monospace
             font.pixelSize: root.pixelSize
+            color: root.textColor
+            width: root.fitText ? Math.max(1, keyFace.width - root.horizontalPadding * 2) : implicitWidth
+            height: root.fitText ? keyFace.height : implicitHeight
+            fontSizeMode: root.fitText ? Text.Fit : Text.FixedSize
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
             text: key
         }
     }

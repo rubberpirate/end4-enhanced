@@ -680,6 +680,7 @@ Item {
         // committed text. The visible typing surface renders its own chars.
         TextInput {
             id: inputSink
+            objectName: "typingInput"
             width: 1
             height: 1
             opacity: 0

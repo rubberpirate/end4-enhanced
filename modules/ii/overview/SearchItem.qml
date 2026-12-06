@@ -12,6 +12,7 @@ import Quickshell.Widgets
 
 RippleButton {
     id: root
+    property bool grouped: false
     property LauncherSearchResult entry
     property string query
     property string itemTags: entry?.comment ?? ""
@@ -42,14 +43,14 @@ RippleButton {
     property int buttonHorizontalPadding: 10
     property int buttonVerticalPadding: 6
     property bool keyboardDown: false
-    readonly property bool selected: (root.hovered || root.focus)
+    readonly property bool selected: (root.hovered || root.focus || (root.grouped && root.ListView.isCurrentItem))
 
-    implicitHeight: rowLayout.implicitHeight + root.buttonVerticalPadding * 2
+    implicitHeight: Math.max(root.grouped ? 52 : 0, rowLayout.implicitHeight + root.buttonVerticalPadding * 2)
     implicitWidth: rowLayout.implicitWidth + root.buttonHorizontalPadding * 2
-    buttonRadius: Appearance.rounding.normal
+    buttonRadius: root.grouped ? height / 2 : Appearance.rounding.normal
     colBackground: (root.down || root.keyboardDown) ? Appearance.colors.colPrimaryContainerActive : 
         (selected ? Appearance.colors.colPrimaryContainer : 
-        ColorUtils.transparentize(Appearance.colors.colPrimaryContainer, 1))
+        root.grouped ? Appearance.colors.colLayer2 : ColorUtils.transparentize(Appearance.colors.colPrimaryContainer, 1))
     colBackgroundHover: Appearance.colors.colPrimaryContainer
     colRipple: Appearance.colors.colPrimaryContainerActive
     property color colForeground: selected ? Appearance.colors.colOnPrimaryContainer : Appearance.m3colors.m3onSurface
@@ -106,7 +107,7 @@ RippleButton {
     }
 
     onClicked: {
-        GlobalStates.overviewOpen = false
+        if (!root.entry?.keepOpen) GlobalStates.overviewOpen = false;
         root.itemExecute()
     }
     Keys.onPressed: (event) => {
@@ -193,7 +194,7 @@ RippleButton {
                 elide: Text.ElideRight
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: root.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colSubtext
-                visible: root.itemType && root.itemType != Translation.tr("App")
+                visible: !root.grouped && root.itemType && root.itemType != Translation.tr("App")
                 text: root.itemType
             }
             RowLayout {
@@ -241,7 +242,7 @@ RippleButton {
                 }
             }
             StyledText { // Symbol tags / description
-                visible: root.itemTags !== "" && root.itemType === Translation.tr("Symbol")
+                visible: root.itemTags !== "" && (root.grouped || root.itemType === Translation.tr("Symbol"))
                 Layout.fillWidth: true
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: root.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colSubtext

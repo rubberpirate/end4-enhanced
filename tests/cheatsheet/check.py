@@ -9,7 +9,7 @@ import tempfile
 repo = Path(__file__).resolve().parents[2]
 with tempfile.TemporaryDirectory(prefix="end4-cheatsheet-check-") as directory:
     temp = Path(directory)
-    for name in ("modules", "services", "GlobalStates.qml", "assets", "translations", "scripts"):
+    for name in ("modules", "services", "GlobalStates.qml", "assets", "translations", "scripts", "defaults"):
         (temp / name).symlink_to(repo / name)
     for name in ("config", "state", "cache"):
         (temp / name).mkdir()

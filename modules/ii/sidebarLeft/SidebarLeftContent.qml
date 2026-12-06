@@ -1,4 +1,6 @@
+import qs
 import qs.services
+import qs.modules.ii.sidebarPolicies.phone
 import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
@@ -23,7 +25,8 @@ Item {
         ...(root.translatorEnabled ? [{"key": "translator", "icon": "translate", "name": Translation.tr("Translator")}] : []),
         ...(root.mediaEnabled ? [{"key": "media", "icon": "music_note", "name": Translation.tr("Media")}] : []),
         ...(root.footballEnabled ? [{"key": "sports", "icon": "sports", "name": Translation.tr("Sports")}] : []),
-        ...((root.animeEnabled && !root.animeCloset) ? [{"key": "anime", "icon": "bookmark_heart", "name": Translation.tr("Anime")}] : [])
+        ...((root.animeEnabled && !root.animeCloset) ? [{"key": "anime", "icon": "bookmark_heart", "name": Translation.tr("Anime")}] : []),
+        ...(Config.options.policies.phone ? [{key: "phone", icon: "smartphone", name: Translation.tr("Phone")}] : [])
     ]
     readonly property var pageKeys: ["home", ...root.featurePages.map(page => page.key)]
     property string currentKey: "home"
@@ -31,6 +34,7 @@ Item {
     readonly property var currentPage: root.featurePages.find(page => page.key === root.currentKey) ?? null
     property bool restored: false
     property int direction: 1
+    property bool phoneOpen: root.currentKey === "phone"
     readonly property bool glassPage: ["media", "sports", "ai", "anime", "translator"].includes(root.currentKey)
 
     function goTo(key) {
@@ -50,9 +54,15 @@ Item {
         slot?.item?.forceActiveFocus()
     }
 
+    Connections {
+        target: GlobalStates
+        function onPhonePageRequested() { root.goTo("phone") }
+    }
+
     Component.onCompleted: {
         const saved = Config.options.sidebar.leftLastPage
         if (Config.options.sidebar.leftRememberPage && root.pageKeys.indexOf(saved) >= 0) root.currentKey = saved
+        if (GlobalStates.phoneRequestSubPage.toString() !== "") root.goTo("phone")
         root.restored = true
     }
 
@@ -83,7 +93,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 40
-            visible: root.currentKey !== "home"
+            visible: root.currentKey !== "home" && !root.phoneOpen
             spacing: 8
 
             RippleButton {
@@ -139,6 +149,31 @@ Item {
             }
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            visible: root.phoneOpen
+            RippleButtonWithIcon {
+                materialIcon: "arrow_back"
+                mainText: ""
+                Accessible.name: Translation.tr("Sidebar home")
+                onClicked: root.goTo("home")
+            }
+            Repeater {
+                model: root.featurePages.filter(page => ["ai", "translator", "anime", "phone"].includes(page.key))
+                RippleButtonWithIcon {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    materialIcon: modelData.icon
+                    mainText: modelData.name
+                    buttonRadius: Appearance.rounding.full
+                    colBackground: toggled ? Appearance.colors.colSecondaryContainer : Appearance.colors.colLayer2
+                    colBackgroundToggled: Appearance.colors.colSecondaryContainer
+                    toggled: root.currentKey === modelData.key
+                    onClicked: root.goTo(modelData.key)
+                }
+            }
+        }
+
         ClippingRectangle {
             id: pagesBox
             Layout.fillWidth: true
@@ -155,6 +190,8 @@ Item {
             Item { // Content pages
                 id: pageStack
                 anchors.fill: parent
+
+                PageSlot { pageKey: "phone"; page: Phone {} }
 
                 component PageSlot: SidebarPop {
                     id: slot
