@@ -7,3 +7,4 @@ __pycache__/
 /scripts/iiLink/ii_link
 /scripts/iiLink/.ii_link.stamp
 /scripts/iiLink/ii_link_src/target/
+tests/
