@@ -58,39 +58,20 @@
 
 ## ⚡ 安装
 
-> [!NOTE]
-> 此分支会独立管理自己的配置文件夹，**不会**覆盖或修改任何现有设置。不过，它要求已安装并正在运行 [illogical-impulse](https://github.com/end-4/dots-hyprland)。
+以普通用户身份克隆此仓库并运行安装脚本。
 
 ```bash
-cd ~/.config/quickshell/
-git clone https://github.com/pctrade/end4-pC.git
-killall qs 2>/dev/null; qs -c end4-pC > /dev/null 2>&1 & disown
+git clone https://github.com/rubberpirate/end4-enhanced.git
+cd end4-enhanced
+./install.sh        # 从现有的 illogical-impulse 迁移
+./install.sh full   # 先安装 illogical-impulse，再迁移
 ```
 
-### 🔧 设为默认 shell（可选）
+任选其中一条安装命令。`full` 模式会运行[上游安装脚本](https://ii.clsty.link/en/ii-qs/01setup/#automated-installation)，可能提示输入或要求 sudo。
 
-如果你喜欢它，并希望它默认加载以取代 `ii`，请编辑：
+两种模式都会将 Quickshell、Hyprland 和 Fish 配置安装至 `~/.config`，并让 Hyprland 在启动时加载 end4-enhanced。现有的 illogical-impulse 偏好设置、Hyprland 自定义配置和显示器布局会保留。安装脚本会显示被覆盖文件的备份位置。
 
-```bash
-~/.config/hypr/hyprland/variables.lua
-```
-
-将这一行：
-
-```lua
-hl.env("qsConfig", "ii")
-```
-
-改为：
-
-```lua
-hl.env("qsConfig", "end4-pC")
-```
-
-> [!TIP]
-> 保存后，重启 Hyprland 或运行 `hyprctl reload` 即可应用更改。
-
----
+在 Hyprland 的终端中运行脚本可立即切换 shell。从 TTY 运行时，shell 会在下次登录 Hyprland 时启动。
 
 ### ⚙️ 设置快捷键
 

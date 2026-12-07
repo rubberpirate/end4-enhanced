@@ -57,38 +57,20 @@ Share your whole desktop with one button, or try someone else's in a click.
 
 ## ⚡ Installation
 
-> [!NOTE]
-> This fork manages its own Quickshell configuration folder independently — it does **not** overwrite an existing `ii` setup. However, it requires [illogical-impulse](https://github.com/end-4/dots-hyprland) dependencies to be installed and running.
+Clone this repository and run the installer as your desktop user.
 
 ```bash
-cd ~/.config/quickshell/
-git clone https://github.com/rubberpirate/end4-enhanced
-killall qs 2>/dev/null; qs -c end4-enhanced > /dev/null 2>&1 & disown
-cp -rf end4-enhanced/config/hypr/ ~/.config/
+git clone https://github.com/rubberpirate/end4-enhanced.git
+cd end4-enhanced
+./install.sh        # Migrate an existing illogical-impulse installation
+./install.sh full   # Install illogical-impulse, then migrate
 ```
 
-### 🔧 Set as your default shell (optional)
+Choose one of the two commands. Full mode runs the [upstream installer](https://ii.clsty.link/en/ii-qs/01setup/#automated-installation), which may prompt for input or sudo.
 
-If you want `end4-enhanced` to load by default instead of `ii`, edit:
+Both modes install the Quickshell, Hyprland, and Fish dotfiles under `~/.config` and set end4-enhanced as the Hyprland startup shell. Existing illogical-impulse preferences, Hyprland custom overrides, and monitor layouts are kept. The installer prints the location of its backups.
 
-```bash
-~/.config/hypr/hyprland/variables.lua
-```
-
-And change:
-
-```lua
-hl.env("qsConfig", "ii")
-```
-
-to:
-
-```lua
-hl.env("qsConfig", "end4-enhanced")
-```
-
-> [!TIP]
-> After saving, restart Hyprland or run `hyprctl reload` to apply the change.
+Run the installer from a Hyprland terminal to switch the running shell immediately. From a TTY, the shell starts at the next Hyprland login.
 
 ### ⚙️ Settings keybind
 

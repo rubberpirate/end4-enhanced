@@ -58,39 +58,20 @@
 
 ## ⚡ インストール
 
-> [!NOTE]
-> このフォークは独自の設定フォルダーを個別に管理するため、既存の設定を上書きまたは変更することは**ありません**。ただし、[illogical-impulse](https://github.com/end-4/dots-hyprland) がインストールされ、実行中である必要があります。
+通常ユーザーでリポジトリをクローンし、インストーラーを実行します。
 
 ```bash
-cd ~/.config/quickshell/
-git clone https://github.com/pctrade/end4-pC.git
-killall qs 2>/dev/null; qs -c end4-pC > /dev/null 2>&1 & disown
+git clone https://github.com/rubberpirate/end4-enhanced.git
+cd end4-enhanced
+./install.sh        # 既存の illogical-impulse から移行
+./install.sh full   # illogical-impulse をインストールしてから移行
 ```
 
-### 🔧 デフォルトのシェルに設定する（任意）
+どちらか一方のコマンドを実行してください。`full` では[公式インストーラー](https://ii.clsty.link/en/ii-qs/01setup/#automated-installation)が入力や sudo を求める場合があります。
 
-気に入って、`ii` の代わりにデフォルトで読み込むようにする場合は、次のファイルを編集します。
+Quickshell、Hyprland、Fish の設定が `~/.config` にインストールされ、end4-enhanced が Hyprland の起動時に読み込まれます。既存の illogical-impulse の設定、Hyprland のカスタム設定、モニター配置は保持されます。上書きしたファイルのバックアップ先は実行時に表示されます。
 
-```bash
-~/.config/hypr/hyprland/variables.lua
-```
-
-次の行を、
-
-```lua
-hl.env("qsConfig", "ii")
-```
-
-以下のように変更します。
-
-```lua
-hl.env("qsConfig", "end4-pC")
-```
-
-> [!TIP]
-> 保存後、Hyprland を再起動するか `hyprctl reload` を実行して変更を適用してください。
-
----
+Hyprland 内の端末で実行した場合はその場でシェルを切り替えます。TTY から実行した場合は次回の Hyprland ログイン時に起動します。
 
 ### ⚙️ 設定用キーバインド
 
