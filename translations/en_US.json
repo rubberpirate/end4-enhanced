@@ -1146,6 +1146,7 @@
   "Background Color": "Background Color",
   "Invalid API Key": "Invalid API Key",
   "Notify when a device battery is low": "Notify when a device battery is low",
+  "Critical warning notify": "Critical warning notify",
   "Weak": "Weak",
   "M3 Hug": "M3 Hug",
   "Any": "Any",

@@ -367,6 +367,14 @@ ContentPage {
                         }
                     }
                 }
+                ConfigSwitch {
+                    buttonIcon: "notifications_active"
+                    text: Translation.tr("Critical warning notify")
+                    checked: Config.options.battery.criticalNotify
+                    onCheckedChanged: {
+                        Config.options.battery.criticalNotify = checked;
+                    }
+                }
                 ConfigRow {
                     uniform: true
                     ConfigSwitch {

@@ -1144,6 +1144,7 @@
   "Background Color": "Color de fondo",
   "Invalid API Key": "Clave de API no válida",
   "Notify when a device battery is low": "Avisar cuando la batería de un dispositivo esté baja",
+  "Critical warning notify": "Aviso crítico sonoro",
   "Weak": "Débil",
   "M3 Hug": "M3 Hug",
   "Any": "Cualquiera",

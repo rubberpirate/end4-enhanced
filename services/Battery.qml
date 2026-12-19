@@ -26,6 +26,7 @@ Singleton {
     property bool isCriticalAndNotCharging: isCritical && !isCharging
     property bool isSuspendingAndNotCharging: allowAutomaticSuspend && isSuspending && !isCharging
     property bool isFullAndCharging: isFull && isCharging
+    readonly property bool criticalAlarm: Config.options.battery.criticalNotify && isCritical && !isPluggedIn
 
     property real energyRate: UPower.displayDevice.changeRate
     property real timeToEmpty: UPower.displayDevice.timeToEmpty
@@ -59,6 +60,27 @@ Singleton {
         }
         return -1
     })()
+
+    Process {
+        id: criticalAlarmProc
+        command: ["bash", `${Directories.scriptPath}/battery/critical-beep.sh`, `${Directories.assetsPath}/sounds/low-battery.mp3`]
+        onExited: {
+            if (root.criticalAlarm)
+                Qt.callLater(() => { if (root.criticalAlarm) criticalAlarmProc.running = true })
+        }
+    }
+
+    function syncCriticalAlarm() {
+        if (root.criticalAlarm) {
+            if (!criticalAlarmProc.running)
+                criticalAlarmProc.running = true
+        } else if (criticalAlarmProc.running) {
+            criticalAlarmProc.running = false
+        }
+    }
+
+    onCriticalAlarmChanged: root.syncCriticalAlarm()
+    Component.onCompleted: root.syncCriticalAlarm()
 
     onIsLowAndNotChargingChanged: {
         if (!root.available || !isLowAndNotCharging) return;
