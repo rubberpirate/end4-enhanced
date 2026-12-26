@@ -7,18 +7,19 @@ fail() {
 }
 
 usage() {
-    printf 'Usage: %s [full]\n  full  Install illogical-impulse first, then migrate to end4-enhanced.\n        With no argument, migrate an existing illogical-impulse installation.\n' "$0"
+    printf 'Usage: %s [full|update]\n  full    Install illogical-impulse first, then migrate to end4-enhanced.\n  update  Pull the current branch and install the updated dotfiles.\n          With no argument, migrate an existing illogical-impulse installation.\n' "$0"
 }
 
 case "${1:-}" in
     -h|--help) usage; exit 0 ;;
-    ""|full) ;;
+    ""|full|update) ;;
     *) usage >&2; exit 2 ;;
 esac
 (( $# <= 1 )) || { usage >&2; exit 2; }
 (( EUID != 0 )) || fail "Run this installer as your desktop user."
 
-source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+installer=$(realpath -e -- "${BASH_SOURCE[0]}")
+source_dir=$(dirname -- "$installer")
 config_dir=$HOME/.config
 state_dir=${XDG_STATE_HOME:-"$HOME/.local/state"}
 shell_dir=$config_dir/quickshell/end4-enhanced
@@ -28,6 +29,11 @@ ii_config=$config_dir/illogical-impulse/config.json
     fail "Run install.sh from the end4-enhanced checkout."
 [[ ${XDG_CONFIG_HOME:-$config_dir} -ef $config_dir || ${XDG_CONFIG_HOME:-$config_dir} == "$config_dir" ]] ||
     fail "These dotfiles require the default XDG config location ($config_dir)."
+
+if [[ ${1:-} == update ]]; then
+    git -C "$source_dir" pull --ff-only || fail "Could not update the end4-enhanced checkout."
+    exec "$installer"
+fi
 
 if [[ ${1:-} == full ]]; then
     printf 'Installing illogical-impulse…\n'
@@ -63,6 +69,7 @@ if [[ ! $source_dir -ef $shell_dir ]]; then
         --exclude=__pycache__/ --exclude=/scripts/iiLink/ii_link \
         --exclude=/scripts/iiLink/.ii_link.stamp --exclude=/scripts/iiLink/ii_link_src/target/ \
         "$source_dir"/*.qml "${source_dir}/"{assets,defaults,modules,panelFamilies,scripts,services,translations} "$shell_dir/"
+    ln -sfnT -- "$installer" "$shell_dir/install.sh"
 fi
 
 mkdir -p -- "$config_dir/hypr" "$config_dir/fish" "$config_dir/illogical-impulse"

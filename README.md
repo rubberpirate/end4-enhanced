@@ -72,6 +72,8 @@ Both modes install the Quickshell, Hyprland, and Fish dotfiles under `~/.config`
 
 Run the installer from a Hyprland terminal to switch the running shell immediately. From a TTY, the shell starts at the next Hyprland login.
 
+Run `./install.sh update` from your checkout or choose **Update Dots** in Settings → About to pull the current branch with a fast-forward-only merge and install the updated dotfiles. Keep the checkout in place so the button can find the installer.
+
 ### ⚙️ Settings keybind
 
 To toggle the settings panel from Hyprland, add this binding to your config:
