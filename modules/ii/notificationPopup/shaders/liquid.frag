@@ -7,6 +7,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 resolution;
     vec4 anchor;
     vec4 anchorColor;
+    vec4 bubbleColor;
     vec4 drop0;
     vec4 drop1;
     vec4 drop2;
@@ -38,6 +39,6 @@ void main() {
     float edge = max(fwidth(d), 0.5);
     float alpha = (1.0 - smoothstep(-edge / 2.0, edge / 2.0, d)) * qt_Opacity;
     float neckLength = max(drop0.x - drop0.z / 2.0 - bottom, 1.0);
-    vec3 color = mix(anchorColor.rgb, vec3(0.0), clamp((p.y - bottom) / neckLength, 0.0, 1.0));
-    fragColor = vec4(color * alpha, alpha);
+    vec4 color = mix(anchorColor, bubbleColor, clamp((p.y - bottom) / neckLength, 0.0, 1.0));
+    fragColor = color * alpha;
 }

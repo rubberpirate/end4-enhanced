@@ -56,3 +56,10 @@ Validated private-session queue promotion, hidden timers, live timeout changes,
 source launch/focus, native default actions, all six positions and Standard mode.
 Live five-notification capture showed three cards plus count 2, then promoted
 cards 4 and 5. Test notifications were transient; user settings were preserved.
+
+On 2026-12-30, switched Bubble to the Standard popup's theme surface and shared
+`NotificationAppIcon` component. The liquid shader blends from the existing
+bar island color into the current notification surface. Buttons, text, and the
+countdown also use the live theme palette. The render test changes the palette
+while a bubble is open and checks that both the fill and a supplied app logo
+appear in the resulting image.

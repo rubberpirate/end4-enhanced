@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.modules.common
 
 Item {
     id: root
@@ -115,6 +116,7 @@ Item {
         property vector4d anchor: Qt.vector4d(root.anchorHeight / 2, root.anchorWidth / 2, root.anchorHeight
                                               / 2, Math.min(10, root.anchorHeight / 3))
         property color anchorColor: root.anchorColor
+        property color bubbleColor: Appearance.colors.colBackgroundSurfaceContainer
         property vector4d drop0: root.cards[0]?.shape ?? Qt.vector4d(0, 0, 0, 0)
         property vector4d drop1: root.cards[1]?.shape ?? Qt.vector4d(0, 0, 0, 0)
         property vector4d drop2: root.cards[2]?.shape ?? Qt.vector4d(0, 0, 0, 0)

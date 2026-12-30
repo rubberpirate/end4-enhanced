@@ -109,7 +109,6 @@ Variants {
         }
 
         Component.onCompleted: {
-            previousWallpaper.source = bgRoot.wallpaperSafetyTriggered ? "" : bgRoot.wallpaperPath
             wallpaper.source = bgRoot.wallpaperSafetyTriggered ? "" : bgRoot.wallpaperPath
             bgRoot.currentWallpaperSource = bgRoot.wallpaperPath
             bgRoot.previousWallpaperSource = ""
@@ -134,7 +133,7 @@ Variants {
             if (bgRoot.wallpaperAnimation === "" || GlobalStates.startupLockPending) {
                 bgRoot.transitionPending = false
                 wallpaper.source = wallpaperPath
-                previousWallpaper.source = wallpaperPath
+                previousWallpaper.source = ""
                 bgRoot.currentWallpaperSource = wallpaperPath
                 if (!bgRoot.wallpaperIsVideo) return
                 bgRoot.videoRevealed = true
@@ -415,10 +414,14 @@ Variants {
                     onClicked: GlobalStates.centeredWallpaperThumpRequested()
                 }
 
-                WidgetsLoader {
-                    screen: bgRoot.screen
-                    wallpaperItem: Collage.enabled && collageLoader.item ? collageLoader.item : wallpaper
-                    wallpaperSafetyTriggered: bgRoot.wallpaperSafetyTriggered
+                Loader {
+                    active: !GlobalStates.startupLockPending
+                    asynchronous: true
+                    Component.onCompleted: setSource("WidgetsLoader.qml", {
+                        screen: Qt.binding(() => bgRoot.screen),
+                        wallpaperItem: Qt.binding(() => Collage.enabled && collageLoader.item ? collageLoader.item : wallpaper),
+                        wallpaperSafetyTriggered: Qt.binding(() => bgRoot.wallpaperSafetyTriggered)
+                    })
                 }
             }
 

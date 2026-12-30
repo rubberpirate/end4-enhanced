@@ -5,67 +5,37 @@ import qs
 import qs.modules.common
 import qs.modules.ii.background
 import qs.modules.ii.bar
-import qs.modules.ii.dock
-import qs.modules.ii.equalizer
 import qs.modules.ii.lock
-import qs.modules.ii.mediaControls
 import qs.modules.ii.notificationPopup
-import qs.modules.ii.onScreenDisplay
-import qs.modules.ii.onScreenKeyboard
-import qs.modules.ii.overview
-import qs.modules.ii.cheatsheet
-import qs.modules.ii.launcher
 import qs.modules.ii.polkit
-import qs.modules.ii.presenter
-import qs.modules.ii.phoneCallPopup
-import qs.modules.ii.phoneFilePopup
-import qs.modules.ii.localSendPopup
-import qs.modules.ii.settings
-import qs.modules.ii.regionSelector
-import qs.modules.ii.screenshotOverlay
 import qs.modules.ii.screenCorners
-import qs.modules.ii.screenTranslator
-import qs.modules.ii.sessionScreen
-import qs.modules.ii.sidebarLeft
-import qs.modules.ii.sidebarRight
-import qs.modules.ii.overlay
 import qs.modules.ii.verticalBar
-import qs.modules.ii.wallpaperSelector
-import qs.modules.ii.desktopMenu
-import qs.modules.ii.dropover
 import qs.modules.ii.frame
 
 Scope {
-    PanelLoader { extraCondition: !Config.options.bar.vertical; component: Bar {} }
-    PanelLoader { component: Background {} }
-    PanelLoader { extraCondition: Config.options.dock.enable; component: Dock {} }
-    PanelLoader { component: EqualizerPopup {} }
+    id: root
+
+    property bool secondaryPanelsReady: false
+
     PanelLoader { component: Lock {} }
-    PanelLoader { component: MediaControls {} }
-    PanelLoader { component: NotificationPopup {} }
-    PanelLoader { component: OnScreenDisplay {} }
-    PanelLoader { component: OnScreenKeyboard {} }
-    PanelLoader { component: Overlay {} }
-    PanelLoader { component: Overview {} }
-    PanelLoader { component: LauncherWindow {} }
-    PanelLoader { component: Cheatsheet {} }
-    PanelLoader { component: Polkit {} }
-    PanelLoader { component: PresenterLaser {} }
-    PanelLoader { component: PhoneCallPopup {} }
-    PanelLoader { component: PhoneFilePopup {} }
-    PanelLoader { component: LocalSendPopup {} }
-    PanelLoader { component: RegionSelector {} }
-    PanelLoader { component: ScreenshotOverlay {} }
-    PanelLoader { component: ScreenCorners {} }
-    PanelLoader { component: ScreenTranslator {} }
-    PanelLoader { component: SessionScreen {} }
-    PanelLoader { component: SidebarLeft {} }
-    PanelLoader { component: SidebarRight {} }
+    PanelLoader { extraCondition: !Config.options.bar.vertical; component: Bar {} }
     PanelLoader { extraCondition: Config.options.bar.vertical; component: VerticalBar {} }
-    PanelLoader { component: WallpaperSelector {} }
-    PanelLoader { component: Settings {} }
-    PanelLoader { component: DesktopMenu {} }
-    PanelLoader { extraCondition: GlobalStates.dropShelfOpen; component: DropShelfPanel {} }
+    PanelLoader { component: Background {} }
+    PanelLoader { component: NotificationPopup {} }
+    PanelLoader { component: Polkit {} }
+    PanelLoader { component: ScreenCorners {} }
     PanelLoader { component: NiriBackdrop {} }
     PanelLoader { component: ScreenFrame {} }
+
+    Timer {
+        // Give the bar and wallpaper time to submit their first frames.
+        interval: 250
+        running: !GlobalStates.startupLockPending
+        onTriggered: root.secondaryPanelsReady = true
+    }
+
+    LazyLoader {
+        source: root.secondaryPanelsReady ? "SecondaryPanels.qml" : ""
+        activeAsync: root.secondaryPanelsReady
+    }
 }

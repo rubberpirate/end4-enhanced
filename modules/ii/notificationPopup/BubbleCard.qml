@@ -2,8 +2,9 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import Quickshell
-import Quickshell.Widgets
+import Quickshell.Services.Notifications
+import qs.modules.common
+import qs.modules.common.widgets
 import "DripMotion.js" as Motion
 
 Item {
@@ -182,37 +183,15 @@ Item {
         visible: !root.counter
         width: root.pillWidth
 
-        Item {
+        NotificationAppIcon {
             anchors.verticalCenter: parent.verticalCenter
-            height: 24
-            width: 24
+            implicitSize: 24
             x: 14
-
-            IconImage {
-                anchors.fill: parent
-                source: root.notificationObject?.appIcon ? (root.notificationObject.appIcon.startsWith("/")
-                                                            || root.notificationObject.appIcon.startsWith(
-                                                                "file:") ? root.notificationObject.appIcon :
-                                                                           Quickshell.iconPath(
-                                                                               root.notificationObject.appIcon,
-                                                                               "dialog-information")) : ""
-                visible: source.toString() !== ""
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                color: root.notificationObject?.urgency === "critical" ? "#ffab00" : "#009dff"
-                radius: 12
-                visible: !root.notificationObject?.appIcon
-
-                Text {
-                    anchors.centerIn: parent
-                    color: "white"
-                    font.bold: true
-                    font.pixelSize: 17
-                    text: root.notificationObject?.urgency === "critical" ? "!" : "i"
-                }
-            }
+            appIcon: root.notificationObject?.appIcon ?? ""
+            image: root.notificationObject?.image ?? ""
+            summary: root.summary
+            urgency: root.notificationObject?.urgency === NotificationUrgency.Critical.toString()
+                ? NotificationUrgency.Critical : NotificationUrgency.Normal
         }
 
         Column {
@@ -222,7 +201,7 @@ Item {
             x: 48
 
             Text {
-                color: "#f5f5f5"
+                color: Appearance.colors.colOnLayer2
                 elide: Text.ElideRight
                 font.family: root.fontFamily
                 font.pixelSize: 13
@@ -233,7 +212,7 @@ Item {
             }
 
             Text {
-                color: "#999999"
+                color: Appearance.colors.colSubtext
                 elide: Text.ElideRight
                 font.family: root.fontFamily
                 font.pixelSize: 11
@@ -262,6 +241,7 @@ Item {
 
                     required property int index
                     required property var modelData
+                    readonly property bool primary: index === root.actions.length - 1
 
                     Accessible.name: text
                     implicitHeight: 28
@@ -271,21 +251,19 @@ Item {
                     text: modelData.text
 
                     background: Rectangle {
-                        border.color: "white"
+                        border.color: Appearance.colors.colPrimary
                         border.width: actionButton.visualFocus ? 2 : 0
-                        color: actionButton.down ? "#444444" : actionButton.index === root.actions.length - 1 ? (
-                                                                                                                    actionButton.hovered
-                                                                                                                    ? "#22863a" :
-                                                                                                                      "#1b7130") :
-                                                                                                                (actionButton.hovered
-                                                                                                                 ? "#383838" :
-                                                                                                                   "#242424")
+                        color: actionButton.primary
+                            ? (actionButton.down ? Appearance.colors.colPrimaryContainerActive
+                                : actionButton.hovered ? Appearance.colors.colPrimaryContainerHover : Appearance.colors.colPrimaryContainer)
+                            : (actionButton.down ? Appearance.colors.colSecondaryContainerActive
+                                : actionButton.hovered ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colSecondaryContainer)
                         radius: height / 2
                     }
                     contentItem: Text {
                         id: actionText
 
-                        color: "#f5f5f5"
+                        color: actionButton.primary ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnSecondaryContainer
                         elide: Text.ElideRight
                         font.family: root.fontFamily
                         font.pixelSize: 12
@@ -305,6 +283,8 @@ Item {
             id: countdown
 
             property real progress: root.remaining
+            readonly property color indicatorColor: Appearance.colors.colPrimary
+            readonly property color trackColor: Appearance.colors.colSecondaryContainer
 
             anchors.right: parent.right
             anchors.rightMargin: 14
@@ -317,17 +297,17 @@ Item {
                 const ctx = getContext("2d");
                 ctx.reset();
                 if (root.persistent) {
-                    ctx.fillStyle = "#dddddd";
+                    ctx.fillStyle = countdown.indicatorColor;
                     ctx.beginPath();
                     ctx.arc(10, 10, 3, 0, 2 * Math.PI);
                     ctx.fill();
                 } else {
                     ctx.lineWidth = 2.5;
-                    ctx.strokeStyle = "#163e23";
+                    ctx.strokeStyle = countdown.trackColor;
                     ctx.beginPath();
                     ctx.arc(10, 10, 8, 0, 2 * Math.PI);
                     ctx.stroke();
-                    ctx.strokeStyle = "#22c55e";
+                    ctx.strokeStyle = countdown.indicatorColor;
                     ctx.lineCap = "round";
                     ctx.beginPath();
                     ctx.arc(10, 10, 8, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * root.remaining);
@@ -335,12 +315,14 @@ Item {
                 }
             }
             onProgressChanged: requestPaint()
+            onIndicatorColorChanged: requestPaint()
+            onTrackColorChanged: requestPaint()
         }
     }
 
     Text {
         anchors.centerIn: parent
-        color: "#f5f5f5"
+        color: Appearance.colors.colOnLayer2
         font.family: root.fontFamily
         font.pixelSize: 12
         font.weight: Font.DemiBold

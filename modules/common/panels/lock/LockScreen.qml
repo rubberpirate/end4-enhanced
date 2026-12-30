@@ -13,6 +13,7 @@ Scope {
     id: root
 
     required property Component lockSurface
+    property bool startupInitialized: false
     property alias context: lockContext
     property Component sessionLockSurface: WlSessionLockSurface {
         id: sessionLockSurface
@@ -157,7 +158,8 @@ Scope {
     }
 
     function initIfReady() {
-        if (!Config.ready || !Persistent.ready) return;
+        if (root.startupInitialized || !Config.ready || !Persistent.ready) return;
+        root.startupInitialized = true;
         if (Config.options.lock.launchOnStartup && Persistent.isNewHyprlandInstance) {
             root.lock();
         } else {
@@ -165,16 +167,18 @@ Scope {
             GlobalStates.startupLockPending = false;
         }
     }
+    // The config and state can both be ready before this panel connects to them.
+    Component.onCompleted: Qt.callLater(root.initIfReady)
     Connections {
         target: Config
         function onReadyChanged() {
-            root.initIfReady();
+            Qt.callLater(root.initIfReady);
         }
     }
     Connections {
         target: Persistent
         function onReadyChanged() {
-            root.initIfReady();
+            Qt.callLater(root.initIfReady);
         }
     }
 }
