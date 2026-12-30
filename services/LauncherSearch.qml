@@ -35,15 +35,6 @@ Singleton {
         }
     }
 
-    onQueryChanged: {
-        fileSearch.running = false;
-        matchingPaths = [];
-        processSearch.running = false;
-        matchingProcesses = [];
-        confirmProcess = "";
-        fileDebounce.restart();
-    }
-
     Timer {
         id: fileDebounce
         interval: 250
@@ -240,6 +231,13 @@ Singleton {
     property string lastSuggestionQuery: ""
 
     onQueryChanged: {
+        fileSearch.running = false;
+        matchingPaths = [];
+        processSearch.running = false;
+        matchingProcesses = [];
+        confirmProcess = "";
+        fileDebounce.restart();
+
         if (Config.options.search.omni.enableFileSearch && root.query.startsWith("/")) {
             fileSearchTimer.restart();
         } else if (Config.options.search.omni.enableSpotify && /^[pqPQ](\s+.*)?$/.test(root.query)) {

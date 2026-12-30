@@ -128,7 +128,8 @@ Item { // Window
 
         SmoothScreencopyView {
             anchors.fill: parent
-            captureSource: GlobalStates.overviewOpen ? root.toplevel : null
+            // Search hides the workspace previews while keeping their delegates loaded.
+            captureSource: GlobalStates.overviewOpen && root.visible ? root.toplevel : null
             live: true
         }
 

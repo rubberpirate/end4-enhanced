@@ -91,9 +91,11 @@ hl.bind("SUPER + escape", hl.dsp.global("quickshell:settingsToggle"), {descripti
 
 ### Phone integration
 
-Install ii tools on your Android phone. [Download the ii tools 1.6.1 APK](https://github.com/P3DROVFX/ii-tools/releases/download/v1.6.1/ii-tools-1.6.1.apk) · [Latest release](https://github.com/P3DROVFX/ii-tools/releases/latest)
+Install the [latest ii tools APK](https://github.com/P3DROVFX/ii-tools/releases/latest) on Android.
 
 Open **Settings → Phone**, select **ii tools**, then choose **Configure → Pair a phone**. The Link helper card provides the matching helper download and a rebuild option. Scan the QR code in the Android app. The **Phone** tab in the left sidebar provides device actions and the Mirror, Webcam, Mic, and Stats controls. The Mirror tab shows an install guide if scrcpy is missing.
+
+Android pairing also works over USB with ADB installed and USB debugging approved on the phone. For iPhone, iPad, and other browsers, enable **Web access** in the ii tools configuration and follow the pairing guide. The web companion and web password unlock are off by default.
 
 Locking from ii tools opens Quickshell’s built-in lock screen. To unlock from the app, enter your Linux account password or use biometrics on the phone selected in **Phone → ii tools → Phone biometric unlock**. A screen locked by Hyprlock still uses Hyprlock’s local authentication.
 

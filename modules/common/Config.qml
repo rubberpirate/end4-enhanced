@@ -246,10 +246,12 @@ Singleton {
                 property JsonObject wol: JsonObject {
                     property bool enable: true
                 }
-                // Reach this PC from the phone away from home, over Tailscale: keeps
-                // Tailscale up while the link runs and tells the phone its tailnet address.
+                // Tell the phone this PC's tailnet address when Tailscale is connected.
                 property JsonObject tailscale: JsonObject {
                     property bool enable: false
+                }
+                property JsonObject usb: JsonObject {
+                    property bool enable: true
                 }
                 // Other PCs linked to this one, straight from helper to helper (paired once
                 // through the phone): the copied text and images go to them.
@@ -432,6 +434,14 @@ Singleton {
                 // Nothing flows until the app's own "Share with the PC" is on as well.
                 property JsonObject vitals: JsonObject {
                     property bool enable: false
+                }
+                property JsonObject web: JsonObject {
+                    property bool enable: false
+                    property bool unlock: false
+                    property string mode: "local"
+                    property string name: ""
+                    property int port: 47211
+                    property int setupPort: 47212
                 }
             }
 

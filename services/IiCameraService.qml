@@ -36,10 +36,12 @@ Singleton {
     readonly property bool hasCameraCap: root.connected
         && (IiLinkService.phoneCaps[root.activeDev] ?? []).includes("camera")
     readonly property bool relevant: (Config.options?.policies?.phone ?? 1) !== 0
-        && root.enabled && !root.useDroidcam && root.activeIsIi
+        && root.enabled && !root.useDroidcam
+        && (root.activeIsIi || (IiWebService.inShell && IiWebService.wanted))
 
     // ── Session & phone state ───────────────────────────────────────────
     property var phoneStatus: ({})
+    property var _savedPhoneStatus: ({})
     property bool asking: false
     /// "idle" | "asking" | "starting" | "live"
     property string state: "idle"
@@ -47,6 +49,16 @@ Singleton {
     property string lastError: ""
     property int sid: 0
     property string dev: ""
+    readonly property string devName: {
+        const d = root.dev;
+        if (d === "")
+            return "";
+        if (IiLinkService._isWeb(d))
+            return String(IiWebService.connections[d]?.name
+                ?? IiWebService.peers.find(p => p.id === d)?.name ?? "");
+        return String(IiLinkService.connections[d]?.name
+            ?? IiLinkService.peers.find(p => p.id === d)?.name ?? "");
+    }
     property int elapsedMs: 0
 
     signal errorOccurred(string message)
@@ -109,10 +121,10 @@ Singleton {
         opensuse: "sudo zypper install ffmpeg-7  # or ffmpeg from Packman"
     })
     readonly property var _v4l2loopbackInstallCommands: ({
-        arch: "sudo pacman -S v4l2loopback-dkms v4l2loopback-utils \"$(pacman -Qqo /usr/lib/modules/$(uname -r)/vmlinuz)-headers\"\necho v4l2loopback | sudo tee /etc/modules-load.d/v4l2loopback.conf && echo 'options v4l2loopback devices=1 exclusive_caps=1 card_label=\"ii tools camera\"' | sudo tee /etc/modprobe.d/ii-tools-camera.conf && sudo modprobe v4l2loopback",
-        fedora: "sudo dnf install akmod-v4l2loopback v4l2loopback\necho v4l2loopback | sudo tee /etc/modules-load.d/v4l2loopback.conf && echo 'options v4l2loopback devices=1 exclusive_caps=1 card_label=\"ii tools camera\"' | sudo tee /etc/modprobe.d/ii-tools-camera.conf && sudo modprobe v4l2loopback",
-        debian: "sudo apt install v4l2loopback-dkms v4l2loopback-utils\necho v4l2loopback | sudo tee /etc/modules-load.d/v4l2loopback.conf && echo 'options v4l2loopback devices=1 exclusive_caps=1 card_label=\"ii tools camera\"' | sudo tee /etc/modprobe.d/ii-tools-camera.conf && sudo modprobe v4l2loopback",
-        opensuse: "sudo zypper install v4l2loopback-kmp-default v4l2loopback-utils\necho v4l2loopback | sudo tee /etc/modules-load.d/v4l2loopback.conf && echo 'options v4l2loopback devices=1 exclusive_caps=1 card_label=\"ii tools camera\"' | sudo tee /etc/modprobe.d/ii-tools-camera.conf && sudo modprobe v4l2loopback"
+        arch: "sudo pacman -S v4l2loopback-dkms v4l2loopback-utils \"$(pacman -Qqo /usr/lib/modules/$(uname -r)/vmlinuz)-headers\"\necho v4l2loopback | sudo tee /etc/modules-load.d/v4l2loopback.conf && echo 'options v4l2loopback devices=1 exclusive_caps=1 max_buffers=2 card_label=\"ii tools camera\"' | sudo tee /etc/modprobe.d/ii-tools-camera.conf && sudo modprobe v4l2loopback",
+        fedora: "sudo dnf install akmod-v4l2loopback v4l2loopback\necho v4l2loopback | sudo tee /etc/modules-load.d/v4l2loopback.conf && echo 'options v4l2loopback devices=1 exclusive_caps=1 max_buffers=2 card_label=\"ii tools camera\"' | sudo tee /etc/modprobe.d/ii-tools-camera.conf && sudo modprobe v4l2loopback",
+        debian: "sudo apt install v4l2loopback-dkms v4l2loopback-utils\necho v4l2loopback | sudo tee /etc/modules-load.d/v4l2loopback.conf && echo 'options v4l2loopback devices=1 exclusive_caps=1 max_buffers=2 card_label=\"ii tools camera\"' | sudo tee /etc/modprobe.d/ii-tools-camera.conf && sudo modprobe v4l2loopback",
+        opensuse: "sudo zypper install v4l2loopback-kmp-default v4l2loopback-utils\necho v4l2loopback | sudo tee /etc/modules-load.d/v4l2loopback.conf && echo 'options v4l2loopback devices=1 exclusive_caps=1 max_buffers=2 card_label=\"ii tools camera\"' | sudo tee /etc/modprobe.d/ii-tools-camera.conf && sudo modprobe v4l2loopback"
     })
     readonly property var _gstInstallCommands: ({
         arch: "sudo pacman -S gst-plugin-pipewire gst-plugins-base gst-plugins-bad",
@@ -325,10 +337,14 @@ Singleton {
 
     // ── Session cleanup on device/config changes ────────────────────────
     onActiveDevChanged: {
-        if (root.dev !== "" && root.dev !== root.activeDev)
+        const webOwns = IiLinkService._isWeb(root.dev);
+        if (root.dev !== "" && !webOwns && root.dev !== root.activeDev)
             root.stop();
-        root._hadSession = false;
-        root.phoneStatus = ({});
+        root._savedPhoneStatus = ({});
+        if (!webOwns) {
+            root._hadSession = false;
+            root.phoneStatus = ({});
+        }
     }
 
     onEnabledChanged: {
@@ -343,9 +359,12 @@ Singleton {
 
     onHasCameraCapChanged: {
         if (!root.hasCameraCap) {
-            if (root.state !== "idle")
-                root.stop();
-            root.phoneStatus = ({});
+            root._savedPhoneStatus = ({});
+            if (!IiLinkService._isWeb(root.dev)) {
+                if (root.state !== "idle")
+                    root.stop();
+                root.phoneStatus = ({});
+            }
         }
     }
 
@@ -381,6 +400,7 @@ Singleton {
 
     function stop(): void {
         const targetDev = root.dev !== "" ? root.dev : root.activeDev;
+        const wasWeb = IiLinkService._isWeb(root.dev);
         const wasHelperArmed = root.state === "starting" || root.state === "live";
         const wasActive = root.state !== "idle";
 
@@ -391,6 +411,8 @@ Singleton {
         root.videoDevice = "";
         root.elapsedMs = 0;
         root.dev = "";
+        if (wasWeb)
+            root.phoneStatus = root._savedPhoneStatus;
 
         if (wasHelperArmed)
             IiLinkService.send({ op: "camera", a: "stop" });
@@ -400,7 +422,7 @@ Singleton {
 
     function set(obj): void {
         const targetDev = root.dev !== "" ? root.dev : root.activeDev;
-        if (targetDev === "" || !root.connected)
+        if (targetDev === "" || !IiLinkService._isLive(targetDev))
             return;
         IiLinkService.sendTo(targetDev, Object.assign({ t: "camera", a: "set" }, obj));
     }
@@ -411,11 +433,14 @@ Singleton {
     }
 
     function _resetSession(): void {
+        const wasWeb = IiLinkService._isWeb(root.dev);
         root.state = "idle";
         root.asking = false;
         root.videoDevice = "";
         root.elapsedMs = 0;
         root.dev = "";
+        if (wasWeb)
+            root.phoneStatus = root._savedPhoneStatus;
     }
 
     function _depsErrorMessage(): string {
@@ -532,9 +557,23 @@ Singleton {
             "  if [ -n \"$other_cand\" ]; then printf '%s\\n' \"$other_cand\"; return 0; fi; " +
             "  return 1; " +
             "}; " +
+            // A device with more buffers than a reader asked for hands it indices past
+            // its own array: libwebrtc's V4L2 capture (Firefox, Zen) keeps 4 and crashed
+            // reading the 5th. Ours are made with 2 (-b 2) and remembered for this boot
+            // (XDG_RUNTIME_DIR); an older one, made under max_buffers > 4, is made again.
+            "marker=\"${XDG_RUNTIME_DIR:-/tmp}/ii-tools-camera.dev\"; " +
+            "log=\"${XDG_RUNTIME_DIR:-/tmp}/ii-tools-camera.log\"; " +
             "if dev=$(find_ii_dev); then " +
-            "  wait_writable \"$dev\" && { printf '%s\\n' \"$dev\"; exit 0; }; " +
-            "  printf '%s\\n' \"$dev\"; exit 5; " +
+            "  mb=$(cat /sys/module/v4l2loopback/parameters/max_buffers 2>/dev/null); " +
+            "  { date +%T; echo \"dev=$dev marker=$(cat \"$marker\" 2>/dev/null) max_buffers=$mb\"; " +
+            "    echo \"holders: $(for f in /proc/[0-9]*/fd/*; do [ \"$(readlink \"$f\" 2>/dev/null)\" = \"$dev\" ] && { p=${f#/proc/}; p=${p%%/*}; printf '%s(%s) ' \"$p\" \"$(cat /proc/$p/comm 2>/dev/null)\"; }; done)\"; } >> \"$log\" 2>/dev/null; " +
+            "  if [ \"$(cat \"$marker\" 2>/dev/null)\" != \"$dev\" ] && [ \"${mb:-2}\" -gt 4 ] && ! in_use \"$dev\" " +
+            "     && command -v pkexec >/dev/null 2>&1 && pkexec v4l2loopback-ctl delete \"$dev\" >>\"$log\" 2>&1; then " +
+            "    sleep 0.2; " +
+            "  else " +
+            "    wait_writable \"$dev\" && { printf '%s\\n' \"$dev\"; exit 0; }; " +
+            "    printf '%s\\n' \"$dev\"; exit 5; " +
+            "  fi; " +
             "fi; " +
             "if [ ! -d /sys/module/v4l2loopback ]; then " +
             "  command -v pkexec >/dev/null 2>&1 || exit 4; " +
@@ -557,10 +596,11 @@ Singleton {
             "elif ! command -v pkexec >/dev/null 2>&1; then " +
             "  fail_code=4; " +
             "else " +
-            "  out=$(pkexec v4l2loopback-ctl add -n 'ii tools camera' -x 1 2>/dev/null); rc=$?; " +
+            "  out=$(pkexec v4l2loopback-ctl add -n 'ii tools camera' -x 1 -b 2 2>/dev/null); rc=$?; " +
             "  if [ $rc -eq 0 ]; then " +
             "    dev=${out%%$'\\n'*}; dev=${dev%$'\\r'}; " +
             "    if [ -n \"$dev\" ] && [ -c \"$dev\" ]; then " +
+            "      printf '%s\\n' \"$dev\" > \"$marker\"; " +
             "      wait_writable \"$dev\" && { printf '%s\\n' \"$dev\"; exit 0; }; " +
             "      printf '%s\\n' \"$dev\"; exit 5; " +
             "    fi; " +
@@ -648,24 +688,49 @@ Singleton {
 
     // ── Wire message & event handlers (called by IiLinkService) ─────────
     function handleMessage(dev: string, m: var): void {
+        const isWeb = IiLinkService._isWeb(dev);
         if (m.status && typeof m.status === "object") {
-            if (dev === root.activeDev) {
-                root.phoneStatus = m.status;
-                const stState = String(m.status.state ?? "");
-                const stErr = String(m.status.error ?? "");
-                if (stState === "error" && stErr !== "" && ((root.state !== "idle" && dev === root.dev) || root._hadSession)) {
-                    root._hadSession = false;
-                    root._fail(root._phoneErrorMessage(stErr));
-                    if (root.state === "asking" && dev === root.dev)
-                        root._resetSession();
-                } else if (stState === "idle" && root.state === "idle") {
-                    root._hadSession = false;
+            if (isWeb) {
+                if (dev === root.dev && root.state !== "idle") {
+                    root.phoneStatus = m.status;
+                    const stState = String(m.status.state ?? "");
+                    const stErr = String(m.status.error ?? "");
+                    if (stState === "error" && stErr !== "") {
+                        root._hadSession = false;
+                        root._fail(root._phoneErrorMessage(stErr));
+                    }
+                }
+            } else if (dev === root.activeDev) {
+                root._savedPhoneStatus = m.status;
+                if (root.state === "idle" || root.dev === dev) {
+                    root.phoneStatus = m.status;
+                    const stState = String(m.status.state ?? "");
+                    const stErr = String(m.status.error ?? "");
+                    if (stState === "error" && stErr !== "" && ((root.state !== "idle" && dev === root.dev) || root._hadSession)) {
+                        root._hadSession = false;
+                        root._fail(root._phoneErrorMessage(stErr));
+                        if (root.state === "asking" && dev === root.dev)
+                            root._resetSession();
+                    } else if (stState === "idle" && root.state === "idle") {
+                        root._hadSession = false;
+                    }
                 }
             }
         }
 
+        if (m.err !== undefined) {
+            if (dev === root.dev && root.state !== "idle") {
+                root._hadSession = false;
+                root._fail(root._phoneErrorMessage(String(m.err)));
+                root.stop();
+            }
+            return;
+        }
+
         if (m.asking !== undefined) {
-            if (dev !== root.activeDev && dev !== root.dev)
+            if (isWeb || (dev !== root.activeDev && dev !== root.dev))
+                return;
+            if (root.state !== "idle" && root.dev !== dev)
                 return;
             if (m.asking === true) {
                 root.asking = true;
@@ -686,7 +751,7 @@ Singleton {
 
         switch (String(m.a ?? "")) {
         case "start": {
-            if (!root.enabled || root.useDroidcam) {
+            if ((Config.options?.policies?.phone ?? 1) === 0 || !root.enabled || root.useDroidcam) {
                 IiLinkService.sendTo(dev, { t: "camera", err: "disabled" });
                 return;
             }
@@ -712,8 +777,15 @@ Singleton {
             root.elapsedMs = 0;
             root.videoDevice = "";
             root.state = "starting";
+            if (isWeb)
+                root.phoneStatus = ({});
 
             root._usb = false;
+            if (isWeb) {
+                // Web devices stream over /web/v1/camera and never use adb reverse.
+                root._prepareOutput(dev);
+                return;
+            }
             usbProc.targetSid = root.sid;
             usbProc.model = String(IiLinkService.connections[dev]?.model ?? "").replace(/[^A-Za-z0-9]/g, "_");
             usbProc.running = false;
@@ -790,7 +862,20 @@ Singleton {
             if (wasArmed)
                 IiLinkService.send({ op: "camera", a: "stop" });
         }
-        if (dev === root.activeDev || root.activeDev === "")
-            root.phoneStatus = ({});
+        if (!IiLinkService._isWeb(dev) && (dev === root.activeDev || root.activeDev === "")) {
+            root._savedPhoneStatus = ({});
+            if (!IiLinkService._isWeb(root.dev))
+                root.phoneStatus = ({});
+        }
+    }
+
+    function stopForDev(dev: string): void {
+        if (root.state !== "idle" && root.dev === String(dev ?? ""))
+            root.stop();
+    }
+
+    function stopWeb(): void {
+        if (root.state !== "idle" && IiLinkService._isWeb(root.dev))
+            root.stop();
     }
 }

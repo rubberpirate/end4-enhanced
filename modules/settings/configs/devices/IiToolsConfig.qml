@@ -37,7 +37,7 @@ Item {
             o.media.enable, o.pcMedia.enable, o.files.enable, o.gallery.enable, o.camera.enable, o.mic.enable, o.touchpad.enable, o.draw.enable, o.present.enable, o.screen.enable,
             o.perf.enable, o.phoneData.enable, o.calendar.enable, o.screenshots.enable, o.clipboard.enable,
             o.share.enable, o.notifications.enable, o.calls.enable, o.callAudio.enable, o.wallpaper.enable, o.look.enable,
-            o.deck.enable, o.wol.enable, o.tailscale.enable
+            o.deck.enable, o.wol.enable, o.tailscale.enable, o.usb.enable
         ];
     }
     readonly property int enabledModuleCount: moduleFlags.filter(Boolean).length
@@ -156,26 +156,13 @@ Item {
                                     : Appearance.colors.colSubtext
                             }
 
-                            Rectangle {
-                                implicitWidth: appBadgeText.implicitWidth + 16
-                                implicitHeight: 22
-                                radius: Appearance.rounding.full
-                                color: Appearance.colors.colSecondaryContainer
-
-                                StyledText {
-                                    id: appBadgeText
-                                    anchors.centerIn: parent
-                                    text: Translation.tr("Android app · v1.0 out now")
-                                    font.pixelSize: Appearance.font.pixelSize.smaller - 1
-                                    font.weight: Font.DemiBold
-                                    color: Appearance.colors.colOnSecondaryContainer
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: Qt.openUrlExternally("https://github.com/P3DROVFX/ii-tools/releases/latest")
-                                }
+                            HeroBadge {
+                                text: Translation.tr("Android app")
+                                onClicked: Qt.openUrlExternally("https://github.com/P3DROVFX/ii-tools/releases/latest")
+                            }
+                            HeroBadge {
+                                text: Translation.tr("Web app for iPhone, iPad and more")
+                                onClicked: page.contentY = Math.max(0, webSection.mapToItem(hero, 0, 0).y - 12)
                             }
                         }
 
@@ -190,8 +177,9 @@ Item {
                     }
 
                     StyledSwitch {
+                        id: phoneServiceSwitch
                         checked: root.isSelected
-                        onToggled: value => KdeConnectService.selectPhoneService(value ? "iiTools" : "off")
+                        onToggled: KdeConnectService.selectPhoneService(phoneServiceSwitch.checked ? "iiTools" : "off")
                     }
                 }
 
@@ -209,7 +197,7 @@ Item {
                         if (IiLinkService.phoneConnected)
                             return Translation.tr("Connected to %1").arg(IiLinkService.connectedList.map(c => c.name || c.model).join(", "));
                         if (IiLinkService.hasPeers)
-                            return Translation.tr("Paired · listening for your phone on LAN or Tailscale.");
+                            return Translation.tr("Paired · listening for your phone on LAN, USB or Tailscale.");
                         return Translation.tr("Encrypted local TLS bridge for live updates, remote control, clipboard, media, and calls.");
                     }
                 }
@@ -262,8 +250,8 @@ Item {
         AppSettingsSection {
             Layout.topMargin: 4
             symbol: "smartphone"
-            title: Translation.tr("Paired phones")
-            description: Translation.tr("Manage the local link helper binary and pair an Android device over LAN.")
+            title: Translation.tr("Android phones")
+            description: Translation.tr("With the ii tools app, paired by a QR code.")
 
             HelperCard {
                 Layout.fillWidth: true
@@ -391,11 +379,15 @@ fi`]
 
         }
 
-        // ── Featured Stream Deck & Commands workspace ───────────────────
-        DeckCommandsSection {
-            Layout.fillWidth: true
+        // ── iPhone, iPad and other devices (the web app) ────────────────
+        WebDevicesSection {
+            id: webSection
             Layout.topMargin: 6
+            Layout.fillWidth: true
         }
+
+        // ── Featured Stream Deck & Commands workspace ───────────────────
+        DeckCommandsSection { Layout.topMargin: 6 }
 
         // ── Sync integrations (6 tiles via explicit-height Flow) ────────
         AppSettingsSection {
@@ -785,8 +777,7 @@ fi`]
                                                     Layout.alignment: Qt.AlignVCenter
                                                     checked: appRow.allowed
                                                     enabled: false
-                                                    down: appRow.isPressed
-                                                    isPressed: appRow.isPressed
+                                                    down: appRow.down
                                                     opacity: appRow.enabled ? 1 : 0.45
                                                 }
                                             }
@@ -801,16 +792,14 @@ fi`]
         }
 
         // ── Phone calendar ──────────────────────────────────────────────
-        PhoneCalendarSettings {
-            Layout.topMargin: 6
-        }
+        PhoneCalendarSettings { Layout.topMargin: 6 }
 
         // ── Control, media & sharing (12 tiles via explicit-height Flow) ─
         AppSettingsSection {
             Layout.topMargin: 6
             symbol: "tune"
             title: Translation.tr("Control, media & sharing")
-            description: Translation.tr("Remote input, media transport, shared storage, stream deck, Wake-on-LAN, and access away from home.")
+            description: Translation.tr("Remote input, media transport, shared storage, stream deck, Wake-on-LAN, access away from home, and the USB cable.")
 
             Item {
                 id: controlTilesBox
@@ -1086,6 +1075,28 @@ fi`]
                             : Translation.tr("Turn Tailscale on in the dashboard")
                         checked: Config.options.iiTools.tailscale.enable
                         onToggled: value => Config.options.iiTools.tailscale.enable = value
+                    }
+
+                    ColorsFeatureTile {
+                        width: controlTilesBox.tileWidth
+                        height: 152
+                        symbol: "usb"
+                        shapeOn: MaterialShape.Shape.Cookie6Sided
+                        shapeOff: MaterialShape.Shape.Circle
+                        title: Translation.tr("USB cable")
+                        summary: !Config.options.iiTools.usb.enable
+                            ? Translation.tr("Use the link over a USB cable, with no network")
+                            : IiLinkUsbService.state === "ready"
+                            ? Translation.tr("Linked over USB")
+                            : IiLinkUsbService.state === "unauthorized"
+                            ? Translation.tr("Allow USB debugging for this PC on the phone")
+                            : IiLinkUsbService.state === "noApp"
+                            ? Translation.tr("ii tools is not installed on the plugged phone")
+                            : IiLinkUsbService.state === "noAdb"
+                            ? Translation.tr("Install adb (android-tools) on this PC")
+                            : Translation.tr("Plug the phone in with USB debugging on")
+                        checked: Config.options.iiTools.usb.enable
+                        onToggled: value => Config.options.iiTools.usb.enable = value
                     }
                 }
             }
@@ -1610,6 +1621,31 @@ fi`]
     }
 
     // ── Components ──────────────────────────────────────────────────────
+    component HeroBadge: Rectangle {
+        id: badge
+        property alias text: badgeText.text
+        signal clicked()
+
+        implicitWidth: badgeText.implicitWidth + 16
+        implicitHeight: 22
+        radius: Appearance.rounding.full
+        color: Appearance.colors.colSecondaryContainer
+
+        StyledText {
+            id: badgeText
+            anchors.centerIn: parent
+            font.pixelSize: Appearance.font.pixelSize.smaller - 1
+            font.weight: Font.DemiBold
+            color: Appearance.colors.colOnSecondaryContainer
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: badge.clicked()
+        }
+    }
+
     component HeroPill: Rectangle {
         id: pill
         property string symbol: ""
@@ -1730,7 +1766,7 @@ fi`]
 
                     StyledText {
                         Layout.fillWidth: true
-                        text: Translation.tr("PAIRED PHONES")
+                        text: Translation.tr("ANDROID APP")
                         font.pixelSize: Appearance.font.pixelSize.smaller - 1
                         font.variableAxes: ({ "wght": 800, "wdth": 115, "ROND": 0 })
                         font.letterSpacing: 1.5
@@ -1749,7 +1785,7 @@ fi`]
                                 return Translation.tr("1 phone paired");
                             if (pairBanner.peerCount > 1)
                                 return Translation.tr("%1 phones paired").arg(pairBanner.peerCount);
-                            return Translation.tr("Bring your phone in");
+                            return Translation.tr("Bring your Android phone in");
                         }
                         font.pixelSize: 26
                         font.variableAxes: ({ "wght": 800, "wdth": 110, "ROND": 20 })
@@ -1768,7 +1804,7 @@ fi`]
                             if (pairBanner.online)
                                 return Translation.tr("Connected over the encrypted ii link. Pair another phone any time.");
                             if (pairBanner.peerCount > 0)
-                                return Translation.tr("Waiting for a paired phone on your network or Tailscale.");
+                                return Translation.tr("Waiting for a paired phone on your network, a USB cable or Tailscale.");
                             return Translation.tr("Install ii tools on an Android 12+ phone, then pair it with a QR code. Its certificate is pinned on the first connection.");
                         }
                     }
@@ -1889,7 +1925,9 @@ fi`]
                     font.pixelSize: Appearance.font.pixelSize.smaller
                     color: Appearance.colors.colSubtext
                     text: devRow.online
-                        ? [IiLinkService.isTailnet(devRow.conn.addr)
+                        ? [IiLinkService.isLoopback(devRow.conn.addr)
+                            ? Translation.tr("Connected over USB")
+                            : IiLinkService.isTailnet(devRow.conn.addr)
                             ? Translation.tr("Connected via Tailscale · %1").arg(devRow.conn.addr)
                             : Translation.tr("Connected · %1").arg(devRow.conn.addr)].concat(devRow.statusParts).join(" · ")
                         : Translation.tr("Last seen %1").arg(devRow.device?.lastSeen ? new Date(devRow.device.lastSeen).toLocaleString(Qt.locale(), Locale.ShortFormat) : "—")
@@ -2155,7 +2193,7 @@ fi`]
                     wrapMode: Text.WordWrap
                     color: Appearance.colors.colSubtext
                     font.pixelSize: Appearance.font.pixelSize.small
-                    text: Translation.tr("Open ii tools on your phone and press Scan QR code on the home, on the same network or Tailscale. No app yet? Get it from github.com/P3DROVFX/ii-tools.")
+                    text: Translation.tr("Open ii tools on your phone and press Scan QR code on the home, on the same network, Tailscale, or a USB cable with USB debugging on. No app yet? Get it from github.com/P3DROVFX/ii-tools.")
                 }
                 StyledText {
                     visible: panel.pairing !== null

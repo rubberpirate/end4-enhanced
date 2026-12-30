@@ -21,6 +21,21 @@ MaterialShape { // App icon
     property real appIconSize: implicitSize * appIconScale
     property real smallAppIconSize: implicitSize * smallAppIconScale
 
+    // Phone icons can arrive after their notification.
+    readonly property bool appIconFromPhone: String(appIcon ?? "").startsWith(`${IiLinkService.iconDir}/`)
+    property int appIconRevision: 0
+    readonly property string appIconSource: appIconFromPhone
+        ? `file://${appIcon}?v=${appIconRevision}`
+        : SystemAppearance.iconPath(appIcon, "image-missing")
+
+    Connections {
+        target: root.appIconFromPhone ? IiLinkService : null
+        function onAppIconReady(pkg, path) {
+            if (path === root.appIcon)
+                root.appIconRevision++;
+        }
+    }
+
     implicitSize: 38 * scale
     property list<var> urgentShapes: [
         MaterialShape.Shape.VerySunny,
@@ -55,7 +70,7 @@ MaterialShape { // App icon
             id: appIconImage
             implicitSize: root.appIconSize
             asynchronous: true
-            source: SystemAppearance.iconPath(root.appIcon, "image-missing")
+            source: root.appIconSource
         }
     }
     Loader {
@@ -97,7 +112,7 @@ MaterialShape { // App icon
                 sourceComponent: IconImage {
                     implicitSize: root.smallAppIconSize
                     asynchronous: true
-                    source: SystemAppearance.iconPath(root.appIcon, "image-missing")
+                    source: root.appIconSource
                 }
             }
         }

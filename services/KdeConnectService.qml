@@ -44,7 +44,8 @@ Singleton {
             const cached = root._getCachedNotifications(root.activeDeviceId)
             if (cached.length > 0) root.notifications = cached
         }
-    root._probeAdbDeviceName()
+        // The adb serial follows the active device; the name probe runs after it.
+        root._checkWirelessAdbLink()
         root._pickMdnsHost()
     }
 
@@ -63,6 +64,13 @@ Singleton {
 
     function _isIi(devId) {
         return String(devId ?? "").startsWith("iitools:")
+    }
+    /** The active ii tools phone's model as adb writes it, letters and digits only. */
+    readonly property string _activeAdbModel: {
+        if (!root._isIi(root.activeDeviceId)) return ""
+        const id = root.activeDeviceId.substring("iitools:".length)
+        const peer = IiLinkService.peers.find(p => p.id === id)
+        return String(peer?.model ?? "").replace(/[^A-Za-z0-9]/g, "").toLowerCase()
     }
     readonly property var activeDevice: root._findDevice(root.activeDeviceId)
 
@@ -133,6 +141,9 @@ Singleton {
     /** What the UI should call the active device: its own name when ADB
      *  could supply one, the KDE Connect model string otherwise. */
     readonly property string activeDeviceDisplayName: {
+        // ii tools already reports the name the user gave the phone.
+        if (root._isIi(root.activeDeviceId) && root.activeDevice)
+            return root.activeDevice.name
         if (root.activeDeviceId !== "" && root._adbDeviceNameFor === root.activeDeviceId
             && root.adbDeviceName !== "")
             return root.adbDeviceName
@@ -197,7 +208,9 @@ Singleton {
             IiLinkService.iconFor(String(p.pkg ?? ""))))
         const ids = new Set(linked.map(l => l.id))
         const relayed = (root._enabled && root.activeReachable) ? root._liveRelays.filter(l => !ids.has(l.id)) : []
-        return linked.concat(relayed).sort((a, b) => b.posted - a.posted)
+        return linked.concat(relayed)
+            .filter(u => u.title !== "" || u.text !== "" || u.critical !== "" || u.lines.length > 0 || u.chrono > 0 || u.progress >= 0 || u.indeterminate)
+            .sort((a, b) => b.posted - a.posted)
     }
 
     function isLiveRelay(n) {
@@ -239,6 +252,7 @@ Singleton {
             color: String(p.color ?? ""),
             iconPath: iconPath,
             posted: Number(p.posted ?? 0),
+            match: (p.match && typeof p.match === "object") ? p.match : null,
         }
     }
 
@@ -279,7 +293,7 @@ Singleton {
      *  ("Previsão de entrega" · "20:46 - 20:56") and one supporting line. Apps put the
      *  status in different places; a title over a bare value (iFood) is a chip, and the
      *  status is then the first free line. */
-    function _liveView(u) {
+    function liveView(u) {
         const lines = (u.lines ?? []).slice()
         let status = "", detail = "", chipLabel = "", chipValue = ""
         if (u.text && root._isValueText(u.text)) {
@@ -303,14 +317,40 @@ Singleton {
             chipValue: chipValue,
             progress: u.progress,
             indeterminate: u.indeterminate,
+            match: u.match ?? null,
         }
     }
 
+    /** The clock a live update runs by ("4:32"), counting down or up; "" when it has none. */
+    function liveClock(u, now): string {
+        if (!((u?.chrono ?? 0) > 0))
+            return ""
+        const s = Math.max(0, Math.floor((u.countdown ? u.chrono - now : now - u.chrono) / 1000))
+        const tail = String(s % 60).padStart(2, "0")
+        return s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${tail}`
+            : `${Math.floor(s / 60)}:${tail}`
+    }
+
+    /** The live updates still worth a place on screen: one put away by hand is back as soon
+     *  as it says something new (a change of numbers only is not). */
+    property var _livesAway: ({})   // live id → status signature
+    property string selectedLiveId: ""
+    readonly property var shownLives: root.liveUpdates.filter(u => root._livesAway[u.id] !== root._liveStatusSignature(u))
+    readonly property var activeLive: root.shownLives.find(u => u.id === root.selectedLiveId) ?? root.shownLives[0] ?? null
+    function selectLive(id) {
+        root.selectedLiveId = String(id ?? "")
+    }
+    function putLiveAway(u) {
+        root._livesAway = Object.assign({}, root._livesAway, { [u.id]: root._liveStatusSignature(u) })
+        if (root.selectedLiveId === u.id)
+            root.selectedLiveId = ""
+    }
+
     function _liveSummary(u) {
-        return root._liveView(u).status || u.appName
+        return root.liveView(u).status || u.appName
     }
     function _liveBody(u) {
-        const v = root._liveView(u)
+        const v = root.liveView(u)
         const chip = v.chipValue ? (v.chipLabel ? v.chipLabel + ": " : "") + v.chipValue : ""
         return [chip, v.detail].filter(s => s).join("\n")
     }
@@ -331,7 +371,7 @@ Singleton {
         for (const u of root.liveUpdates) {
             alive[u.id] = true
             const sig = root._liveStatusSignature(u)
-            const view = root._liveView(u)
+            const view = root.liveView(u)
             const summary = root._liveSummary(u)
             const body = root._liveBody(u)
             const prev = map[u.id]
@@ -1587,6 +1627,7 @@ Singleton {
                     + "if [ -n \"$IP\" ]; then echo \"MDNS:$IP\"; else IP=" + fb + "; fi; "
                 : "IP=''; "
             return ["bash", "-c",
+                "echo \"GEN:" + root._adbProbeGen + "\"; " +
                 "if ! command -v adb >/dev/null 2>&1; then exit 1; fi; " +
                 // With ADB_TCP_KEEPALIVE_INTERVAL=60 (hypr env.lua) the kernel
                 // needs ~10 min to give up on a phone that dropped off Wi-Fi,
@@ -1621,7 +1662,9 @@ Singleton {
                 // An external keeper may hold the pinned port too: it still
                 // outranks a TLS port that dies with the next adbd restart.
                 (keep ? "" : "PINOK=$(adb devices | awk '$2==\"device\" && $1 ~ /:5555$/ {print $1}' | head -n1); ") +
-                "SERIAL=$(adb devices | awk '$2==\"device\" {print $1}' | grep -v ':' | head -n1); " +
+                // With several phones attached, the active one is found by its model, USB first.
+                "SERIAL=$(adb devices -l | awk -v w=" + root._shellQuote(root._activeAdbModel) + " 'w != \"\" && $2==\"device\" { m = \"\"; u = 0; for (i = 3; i <= NF; i++) { if ($i ~ /^model:/) { m = tolower(substr($i, 7)); gsub(/[^a-z0-9]/, \"\", m) } if ($i ~ /^usb:/) u = 1 } if (m != w) next; if (u) { usb = $1; exit } if (net == \"\") net = $1 } END { print (usb != \"\" ? usb : net) }'); " +
+                "if [ -z \"$SERIAL\" ]; then SERIAL=$(adb devices | awk '$2==\"device\" {print $1}' | grep -v ':' | head -n1); fi; " +
                 "if [ -z \"$SERIAL\" ]; then SERIAL=\"$PINOK\"; fi; " +
                 "if [ -z \"$SERIAL\" ]; then SERIAL=$(adb devices | awk '$2==\"device\" {print $1}' | head -n1); fi; " +
                 "echo \"COUNT:$(adb devices | awk '$2==\"device\"' | wc -l)\"; " +
@@ -1630,8 +1673,9 @@ Singleton {
         }
         stdout: StdioCollector {
             onStreamFinished: {
-                if (root._adbProbeRestarting) return
                 const lines = this.text.split("\n")
+                // A superseded run still finishes later, with the previous phone's state.
+                if (lines[0].trim() !== "GEN:" + root._adbProbeGen) return
                 let serial = ""
                 let mdns = ""
                 let pinned = ""
@@ -1651,29 +1695,25 @@ Singleton {
                 // freshly discovered mDNS host.
                 root.resolvedAdbSerial = serial
                 if (mdns.indexOf(":") > 0) root.mdnsWirelessHost = mdns
+                // The probe exits 0 exactly when it prints a serial.
+                const now = serial !== ""
+                if (now !== root.adbReachable) {
+                    root.adbReachable = now
+                    if (root.stateChanged) root.stateChanged()
+                }
+                if (now && root._adbDeviceNameFor !== root.activeDeviceId) root._probeAdbDeviceName()
+                root._flushAdbTargetCallbacks()
             }
-        }
-        onExited: (code, status) => {
-            if (root._adbProbeRestarting) return
-            const now = (code === 0)
-            if (now !== root.adbReachable) {
-                root.adbReachable = now
-                if (root.stateChanged) root.stateChanged()
-            }
-            root._flushAdbTargetCallbacks()
         }
     }
 
-    /** True while _probeAdb() is tearing the previous run down. Toggling
-     *  `running` off on a live Process emits exited/streamFinished right
-     *  there, and acting on that would flush pending withAdbTarget callbacks
-     *  with the state we are about to refresh. */
-    property bool _adbProbeRestarting: false
+    /** Bumped by every _probeAdb(); the probe echoes it so the output of a
+     *  killed run is told apart from the current one. */
+    property int _adbProbeGen: 0
 
     function _probeAdb() {
-        root._adbProbeRestarting = true
+        root._adbProbeGen++
         adbProbeProc.running = false
-        root._adbProbeRestarting = false
         adbProbeProc.running = true
     }
 
@@ -1693,6 +1733,23 @@ Singleton {
         root._probeAdb()
     }
 
+    function _sanitizeAdbDeviceName(raw) {
+        const text = String(raw ?? "").trim()
+        // Devices that never had the setting written answer "null".
+        if (text === "" || text === "null" || text === "undefined")
+            return ""
+        // Real device names are a single short line; stack traces (e.g.
+        // "Error while accessing settings provider\njava.lang.NullPointerException...")
+        // and shell diagnostics are multi-line or carry error markers.
+        if (/[\r\n]/.test(text) || text.length > 64)
+            return ""
+        if (/^(error|failure|exception|java\.|cmd:|sh:|\/system\/bin\/|adb:)/i.test(text))
+            return ""
+        if (/\b(error while accessing settings provider|exception|nullpointerexception|securityexception|permission denied|can't find service|not found)\b/i.test(text))
+            return ""
+        return text
+    }
+
     // KDE Connect only ever hands out the marketing model, so the phone's
     // real name has to come from Android itself.
     Process {
@@ -1700,19 +1757,19 @@ Singleton {
         running: false
         command: ["adb"].concat(root.adbTargetArgs())
             .concat(["shell", "settings", "get", "global", "device_name"])
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const name = this.text.trim()
-                // Devices that never had the setting written answer "null".
-                if (name === "" || name === "null") return
-                root.adbDeviceName = name
-                root._adbDeviceNameFor = root._adbDeviceNameTarget
-            }
+        stdout: StdioCollector { id: adbDeviceNameOut }
+        onExited: (code, status) => {
+            if (code !== 0) return
+            const name = root._sanitizeAdbDeviceName(adbDeviceNameOut.text)
+            if (name === "") return
+            root.adbDeviceName = name
+            root._adbDeviceNameFor = root._adbDeviceNameTarget
         }
     }
 
     function _probeAdbDeviceName() {
-        if (!root.adbReachable || root.activeDeviceId === "") return
+        // ii tools names the phone itself.
+        if (!root.adbReachable || root.activeDeviceId === "" || root._isIi(root.activeDeviceId)) return
         root._adbDeviceNameTarget = root.activeDeviceId
         adbDeviceNameProc.running = false
         adbDeviceNameProc.running = true
