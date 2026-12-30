@@ -473,7 +473,7 @@ QtObject {
         },
         {
             page: Translation.tr("Interface"), title: Translation.tr("Wallpaper selector"), icon: "wallpaper", cards: [
-                { type: "toggle", key: "interface:Use system file picker", title: Translation.tr("System file picker"), icon: "ad" },
+                { type: "select", key: "interface:Wallpaper picker", title: Translation.tr("Wallpaper picker"), icon: "wallpaper", w: 2 },
                 { type: "toggle", key: "interface:Show home directory in quick access", title: Translation.tr("Home in quick access"), icon: "home" },
                 { type: "toggle", key: "interface:Close after selection", title: Translation.tr("Close after selection"), icon: "done" },
                 { type: "toggle", key: "interface:Show blur background", title: Translation.tr("Blur background"), icon: "blur_on" },

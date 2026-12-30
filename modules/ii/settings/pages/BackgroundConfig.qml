@@ -62,8 +62,12 @@ ContentPage {
                         wheelEnabled: false
                         dragEnabled: false
                         clickAction: (index, modelData) => {
-                            GlobalStates.wallpaperSelectorTarget = index === 1 ? "lockWall" : "wallpaper"
-                            GlobalStates.wallpaperSelectorOpen = true
+                            if (index === 0) {
+                                Wallpapers.openSelector();
+                            } else {
+                                GlobalStates.wallpaperSelectorTarget = "lockWall";
+                                GlobalStates.wallpaperSelectorOpen = true;
+                            }
                         }
                     }
 
@@ -145,10 +149,7 @@ ContentPage {
                         model: [page.displayPathFor(Config.options.background.wallpaperPath)]
                         wheelEnabled: false
                         dragEnabled: false
-                        clickAction: (index, modelData) => {
-                            GlobalStates.wallpaperSelectorTarget = "wallpaper"
-                            GlobalStates.wallpaperSelectorOpen = true
-                        }
+                        clickAction: () => Wallpapers.openSelector()
                     }
 
                     Rectangle {

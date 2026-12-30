@@ -14,28 +14,64 @@ Scope {
     id: root
 
     property bool reallyOpen: false
+    property bool showFan: true
 
     Connections {
         target: GlobalStates
         function onWallpaperSelectorOpenChanged() {
             if (GlobalStates.wallpaperSelectorOpen) {
                 closeAnimTimer.stop();
+                root.showFan = GlobalStates.wallpaperSelectorTarget === "wallpaper";
+                if (root.showFan && Wallpapers.searchQuery)
+                    Wallpapers.searchQuery = "";
                 root.reallyOpen = true;
             } else {
                 closeAnimTimer.restart();
             }
         }
+        function onScreenLockedChanged() {
+            if (GlobalStates.screenLocked)
+                GlobalStates.wallpaperSelectorOpen = false;
+        }
     }
 
     Timer {
         id: closeAnimTimer
-        interval: Appearance.animation.sidebarSlideExit.duration
+        interval: root.showFan ? (fanLoader.item?.linger ?? 0) : Appearance.animation.sidebarSlideExit.duration
         onTriggered: root.reallyOpen = false
     }
 
     Loader {
+        id: fanLoader
+        // Keep the opening textures alive while the layer surface is hidden.
+        active: true
+
+        sourceComponent: PanelWindow {
+            id: fanWindow
+            readonly property int linger: fan.animate ? fan.closeDuration + 35 : 0
+            screen: Quickshell.screens.find(s => s.name === WM.focusedMonitor?.name) ?? Quickshell.screens[0]
+            visible: root.reallyOpen && root.showFan && fan.shown
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.namespace: "quickshell:wallpaperFan"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: GlobalStates.wallpaperSelectorOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            color: "transparent"
+            mask: Region { item: GlobalStates.wallpaperSelectorOpen ? fan : null }
+
+            WallpaperFan {
+                id: fan
+                anchors.fill: parent
+                opened: root.reallyOpen && root.showFan && GlobalStates.wallpaperSelectorOpen
+                monitorName: fanWindow.screen?.name ?? ""
+                onBrowseRequested: root.showFan = false
+            }
+        }
+    }
+
+    Loader {
         id: wallpaperSelectorLoader
-        active: root.reallyOpen
+        active: root.reallyOpen && !root.showFan
 
         sourceComponent: PanelWindow {
             id: panelWindow
@@ -66,6 +102,7 @@ Scope {
             Component.onCompleted: {
                 GlobalFocusGrab.addDismissable(panelWindow);
                 content.slideIn();
+                Qt.callLater(content.focusPicker);
             }
             Component.onDestruction: {
                 GlobalFocusGrab.removeDismissable(panelWindow);

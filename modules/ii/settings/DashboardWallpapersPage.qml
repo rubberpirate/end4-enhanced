@@ -165,7 +165,7 @@ Item {
                     travelX: 0
                     travelY: -120
                     onRandomRequested: root.randomWallpaper()
-                    onFoldersRequested: GlobalStates.wallpaperSelectorOpen = true
+                    onFoldersRequested: Wallpapers.openSelector()
                 }
 
                 DashboardSpinCard {

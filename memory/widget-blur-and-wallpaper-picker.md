@@ -33,3 +33,37 @@ keeps the launcher open. Legacy launcher mode retains the standalone shell picke
 The standalone selector still uses Wallpapers.toggleSelector() for external
 shortcuts/IPC. Cheatsheet has its own modules/ii/cheatsheet implementation with
 Keybinds and Typing test only, bound to Super+/.
+
+## Standalone wallpaper fan (2026-12-30)
+
+The desktop wallpaper shortcut opens the fullscreen fan on the focused monitor.
+Scroll, use the arrow keys, or click a wedge to rotate wallpapers through the
+center. The Preview button or Space reveals the full crop. Enter or Apply uses
+the existing wallpaper switch service. Escape exits Preview, then closes the
+fan. Browse opens the existing directory and online picker. Lock-screen
+selection continues to use that picker directly.
+
+The fan reads the shared wallpaper model in its configured order and filters
+locally. It loads only twelve neighboring images at a reduced decode size and
+loads the selection at monitor resolution for Preview. The renderer uses
+`modules/ii/wallpaperSelector/shaders/wallpaper-slice-v2.frag.qsb`. After editing the shader,
+rebuild it with Qt's `qsb --glsl '100 es,120,150' --hlsl 50 --msl 12 -o wallpaper-slice-v2.frag.qsb wallpaper-slice-v2.frag`
+from the shader directory.
+
+The fan shader samples each wallpaper in desktop coordinates using the same
+centered cover crop as the standard background. Rotation moves the wedge masks
+across those fixed crops. The flower counter leads a radial reveal and remains
+visible as the fan retracts. The wheel follows fractional trackpad input and
+settles onto the nearest wallpaper while keeping velocity across repeated input.
+
+The hidden fan keeps a ring of 20 decoded textures warm for its 12 visible
+wedges. It reveals only when all opening wedges are ready. On Apply the
+selected wedge expands to cover the monitor, then the background reports when
+the full-resolution wallpaper can take over. The picker transition replaces
+the regular wallpaper animation only on the monitor that opened the fan.
+
+Settings → Interface → Wallpaper selector now presents Fan and File picker
+as explicit choices. Both settings layouts use the existing
+`wallpaperSelector.useSystemFileDialog` preference, so Fan is the default and
+older saved file-picker preferences still apply. The desktop wallpaper
+shortcut and the desktop wallpaper entry in Settings share the same routing.

@@ -233,7 +233,7 @@ Item {
             width: root.width
             height: root.height
             anchors.centerIn: parent
-            source: root.shapeImagePath
+            source: CF.FileUtils.localFileUrl(root.shapeImagePath)
             fillMode: Image.PreserveAspectCrop
             mipmap: true
             antialiasing: true

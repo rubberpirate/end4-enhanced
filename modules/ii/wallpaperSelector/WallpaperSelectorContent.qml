@@ -875,14 +875,18 @@ MouseArea {
         }
     }
 
+    function focusPicker() {
+        if (root.source === "local" && root.activeFilterField)
+            root.activeFilterField.forceActiveFocus();
+        else
+            root.forceActiveFocus();
+    }
+
     Connections {
         target: GlobalStates
         function onWallpaperSelectorOpenChanged() {
             if (GlobalStates.wallpaperSelectorOpen && monitorIsFocused) {
-                if (root.source === "local")
-                    root.activeFilterField?.forceActiveFocus()
-                else
-                    root.forceActiveFocus()
+                root.focusPicker();
             } else if (!GlobalStates.wallpaperSelectorOpen) {
                 sortMenuPopup.open = false;
                 Wallpapers.stopPreview();

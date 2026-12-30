@@ -85,6 +85,21 @@ Variants {
 
         property real transitionProgress: 1.0
         property bool transitionPending: false
+        readonly property bool usesPickerTransition: Wallpapers.pickerTransitionScreen === modelData.name
+            && Wallpapers.pickerTransitionPath !== "" && effectiveWallpaperPath === Wallpapers.pickerTransitionPath
+
+        function reportPickerWallpaperReady() {
+            if (usesPickerTransition && wallpaper.status === Image.Ready) {
+                Wallpapers.pickerWallpaperReady(modelData.name, effectiveWallpaperPath);
+            }
+        }
+
+        Connections {
+            target: Wallpapers
+            function onPickerTransitionPathChanged() {
+                Qt.callLater(bgRoot.reportPickerWallpaperReady);
+            }
+        }
 
         screen: modelData
         exclusionMode: ExclusionMode.Ignore
@@ -109,7 +124,7 @@ Variants {
         }
 
         Component.onCompleted: {
-            wallpaper.source = bgRoot.wallpaperSafetyTriggered ? "" : bgRoot.wallpaperPath
+            wallpaper.source = bgRoot.wallpaperSafetyTriggered ? "" : CF.FileUtils.localFileUrl(bgRoot.wallpaperPath)
             bgRoot.currentWallpaperSource = bgRoot.wallpaperPath
             bgRoot.previousWallpaperSource = ""
             bgRoot.transitionProgress = 1.0
@@ -130,9 +145,11 @@ Variants {
                 bgRoot.transitionProgress = 1.0
                 return
             }
-            if (bgRoot.wallpaperAnimation === "" || GlobalStates.startupLockPending) {
+            if (bgRoot.wallpaperAnimation === "" || GlobalStates.startupLockPending || bgRoot.usesPickerTransition) {
                 bgRoot.transitionPending = false
-                wallpaper.source = wallpaperPath
+                transitionAnim.stop()
+                bgRoot.transitionProgress = 1.0
+                wallpaper.source = CF.FileUtils.localFileUrl(wallpaperPath)
                 previousWallpaper.source = ""
                 bgRoot.currentWallpaperSource = wallpaperPath
                 if (!bgRoot.wallpaperIsVideo) return
@@ -140,7 +157,7 @@ Variants {
                 return
             }
 
-            previousWallpaper.source = bgRoot.currentWallpaperSource
+            previousWallpaper.source = CF.FileUtils.localFileUrl(bgRoot.currentWallpaperSource)
             bgRoot.currentWallpaperSource = wallpaperPath
             if (bgRoot.wallpaperAnimation === "random") {
                 bgRoot.currentShader = bgRoot.shaderList[Math.floor(Math.random() * bgRoot.shaderList.length)]
@@ -148,7 +165,7 @@ Variants {
                 bgRoot.currentShader = bgRoot.wallpaperAnimation
             }
             bgRoot.transitionPending = true
-            wallpaper.source = wallpaperPath
+            wallpaper.source = CF.FileUtils.localFileUrl(wallpaperPath)
             if (wallpaper.status === Image.Ready) {
                 bgRoot.transitionPending = false
                 bgRoot.transitionProgress = 0.0
@@ -165,7 +182,7 @@ Variants {
             duration: 1000
             easing.type: Easing.InOutQuad
             onFinished: {
-                previousWallpaper.source = bgRoot.currentWallpaperSource
+                previousWallpaper.source = CF.FileUtils.localFileUrl(bgRoot.currentWallpaperSource)
                 bgRoot.previousWallpaperSource = ""
                 bgRoot.transitionProgress = 1.0
                 bgRoot.videoRevealed = bgRoot.wallpaperIsVideo
@@ -240,6 +257,7 @@ Variants {
                     && !centeredWallpaper.centeredHidesFullWallpaper
                 opacity: centeredWallpaper.centeredFullWallpaperOpacity()
                 onStatusChanged: {
+                    bgRoot.reportPickerWallpaperReady();
                     if (status === Image.Ready && bgRoot.transitionPending) {
                         bgRoot.transitionPending = false
                         bgRoot.transitionProgress = 0.0

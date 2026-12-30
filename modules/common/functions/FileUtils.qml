@@ -4,6 +4,10 @@ import Quickshell
 Singleton {
     id: root
 
+    function localFileUrl(path) {
+        return path.startsWith("/") ? "file://" + path.split("/").map(encodeURIComponent).join("/") : path;
+    }
+
     /**
      * Trims the File protocol off the input string
      * @param {string} str

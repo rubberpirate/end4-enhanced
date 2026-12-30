@@ -33,6 +33,7 @@ Singleton {
     property var orderMap: ({})
     property bool orderLoaded: false
     property string searchQuery: ""
+    property bool resultsReady: false
     readonly property list<string> extensions: [ // TODO: add videos
         "jpg", "jpeg", "png", "webp", "avif", "bmp", "svg"
     ]
@@ -41,20 +42,35 @@ Singleton {
     property real thumbnailGenerationProgress: 0
     property string previewPath: ""  // Set during arrow navigation; empty by default
     property string confirmedPath: ""  // Holds confirmed path until config catches up
+    property string pickerTransitionPath: ""
+    property string pickerTransitionScreen: ""
+    readonly property var pickerOptions: [
+        { displayName: Translation.tr("Fan"), icon: "pie_chart", value: false },
+        { displayName: Translation.tr("File picker"), icon: "folder_open", value: true }
+    ]
 
     signal changed()
+    signal pickerWallpaperReady(screenName: string, path: string)
     signal thumbnailGenerated(directory: string)
     signal thumbnailGeneratedFile(filePath: string)
 
     function load () {} // For forcing initialization
 
     function toggleSelector() {
+        if (GlobalStates.wallpaperSelectorOpen) {
+            GlobalStates.wallpaperSelectorOpen = false;
+            return;
+        }
+        root.openSelector();
+    }
+
+    function openSelector() {
         if (Config.options.wallpaperSelector.useSystemFileDialog) {
             openFallbackPicker(Appearance.m3colors.darkmode);
             return;
         }
         GlobalStates.wallpaperSelectorTarget = "wallpaper";
-        GlobalStates.wallpaperSelectorOpen = !GlobalStates.wallpaperSelectorOpen;
+        GlobalStates.wallpaperSelectorOpen = true;
     }
 
     function startPreview(path) {
@@ -79,8 +95,10 @@ Singleton {
         Quickshell.execDetached(args);
     }
 
-    function apply(path, darkMode = Appearance.m3colors.darkmode) {
+    function apply(path, darkMode = Appearance.m3colors.darkmode, pickerScreen = "") {
         if (!path || path.length === 0) return;
+        root.pickerTransitionScreen = pickerScreen;
+        root.pickerTransitionPath = pickerScreen ? path : "";
         root.confirmedPath = path;
         Quickshell.execDetached([Directories.wallpaperSwitchScriptPath, "--mode", darkMode ? "dark" : "light", "--image", path]);
         root.changed()
@@ -472,6 +490,7 @@ Singleton {
         root.syncModel(sorted);
         root.wallpapers = sorted.filter(item => item.filePath && item.filePath.length).map(item => item.filePath);
         root.resultsUpdated();
+        root.resultsReady = true;
     }
 
     function rebuildWallpaperModel() {

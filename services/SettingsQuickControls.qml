@@ -258,7 +258,7 @@ Singleton {
         "interface:Stroke width": root.optionSpin("regionSelector.circle.strokeWidth", 1, 20, 1),
         "interface:Padding": root.optionSpin("regionSelector.circle.padding", 0, 100, 5),
         "interface:Timeout (ms)": root.optionSpin("osd.timeout", 100, 3000, 100),
-        "interface:Use system file picker": root.optionSwitch("wallpaperSelector.useSystemFileDialog"),
+        "interface:Wallpaper picker": root.optionSelect("wallpaperSelector.useSystemFileDialog", Wallpapers.pickerOptions),
         "interface:Show home directory in quick access": root.optionSwitch("wallpaperSelector.showHomePath"),
         "interface:Close after selection": root.optionSwitch("wallpaperSelector.closeAfterSelection"),
         "interface:Show blur background": root.optionSwitch("wallpaperSelector.showBlurBackground"),
