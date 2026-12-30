@@ -19,12 +19,23 @@ FocusScope {
     readonly property int sectors: 12
     readonly property int preloadSlots: 20
     readonly property real pitch: 2 * Math.PI / sectors
-    readonly property real pivotY: 46
+    readonly property int flowerSize: 64
+    property point pointerOrigin: Qt.point(-1, -1)
+    property bool controlHeld: false
+    readonly property vector2d pivot: {
+        const insetX = Math.min(flowerSize / 2, width / 2);
+        const insetY = Math.min(flowerSize / 2, height / 2);
+        const x = pointerOrigin.x >= 0 ? pointerOrigin.x : width / 2;
+        const y = pointerOrigin.y >= 0 ? pointerOrigin.y : 46;
+        return Qt.vector2d(Math.max(insetX, Math.min(width - insetX, x)),
+            Math.max(insetY, Math.min(height - insetY, y)));
+    }
     readonly property int closeDuration: 380
     readonly property vector2d viewport: Qt.vector2d(width, height)
     property real reveal: shown && opened && !browsing ? 1 : 0
     property real counterLead: shown && opened && !browsing ? 1 : 0
-    readonly property real revealRadius: reveal * (Math.hypot(width / 2, Math.max(pivotY, height - pivotY)) + 2)
+    readonly property real revealRadius: reveal * (Math.hypot(Math.max(pivot.x, width - pivot.x),
+        Math.max(pivot.y, height - pivot.y)) + 2)
     readonly property bool animate: Config.options.hyprland.animations.enable && !Appearance.reducedMotion
     readonly property color surface: Qt.rgba(Appearance.colors.colLayer1.r,
         Appearance.colors.colLayer1.g, Appearance.colors.colLayer1.b, 1)
@@ -49,17 +60,19 @@ FocusScope {
     property real velocity: 0
     property real trackpadOffset: 0
     readonly property real destination: selection + trackpadOffset
-    readonly property int selectedIndex: matches.length ? wrap(selection, matches.length) : -1
+    readonly property int selectedEntry: matches.length > 1 ? centerEntryAt(position) : selection
+    readonly property int selectedIndex: matches.length ? wrap(selectedEntry, matches.length) : -1
     readonly property string selectedPath: matches[selectedIndex] ?? ""
     property bool inspecting: false
     property bool shown: false
     property bool browsing: false
     property string applyingPath: ""
+    property real applyingAngle: 0
     property real fillProgress: 0
     property bool backgroundReady: false
     property real scrollRemainder: 0
     property int createdTextures: 0
-    readonly property var selectedTexture: textureFor(selection)
+    readonly property var selectedTexture: textureFor(selectedEntry)
     readonly property bool canApply: selectedPath !== "" && (selectedTexture?.status === Image.Ready
         || preview.status === Image.Ready)
     readonly property bool openingReady: {
@@ -91,6 +104,8 @@ FocusScope {
         wallpaperFill.stop();
         handoffTimeout.stop();
         shown = false;
+        pointerOrigin = Qt.point(-1, -1);
+        controlHeld = false;
         inspecting = false;
         browsing = false;
         applyingPath = "";
@@ -102,6 +117,15 @@ FocusScope {
 
     function wrap(value, size) {
         return ((value % size) + size) % size;
+    }
+
+    function centerEntryAt(rotation) {
+        const dx = width / 2 - pivot.x;
+        const dy = height / 2 - pivot.y;
+        const angle = Math.atan2(dx, dy);
+        const middle = Math.round(rotation);
+        const entry = Math.round(rotation + angle / pitch);
+        return middle + wrap(entry - middle + sectors / 2, sectors) - sectors / 2;
     }
 
     function imageUrl(path) {
@@ -133,7 +157,7 @@ FocusScope {
     function rebase(preferred) {
         trackpadOffset = 0;
         const index = matches.indexOf(FileUtils.trimFileProtocol(preferred));
-        selection = Math.max(0, index);
+        selection = Math.max(0, index) - (matches.length > 1 ? centerEntryAt(0) : 0);
         position = selection;
         velocity = 0;
     }
@@ -156,6 +180,7 @@ FocusScope {
         if (!opened || applyingPath || !canApply) return;
 
         // Keep the selected texture and its screen coordinates throughout the reveal.
+        applyingAngle = (selectedEntry - position) * pitch;
         applyingPath = selectedPath;
         velocity = 0;
         backgroundReady = !monitorName || (Wallpapers.confirmedPath || Config.options.background.wallpaperPath) === applyingPath;
@@ -187,14 +212,17 @@ FocusScope {
     }
 
     function sliceBounds(angle) {
-        const halfWidth = width / 2;
-        const top = -pivotY;
-        const bottom = height - pivotY;
+        const screenLeft = -pivot.x;
+        const screenRight = width - pivot.x;
+        const top = -pivot.y;
+        const bottom = height - pivot.y;
         let left = 0, right = 0, minY = 0, maxY = 0;
         for (const edge of [angle - pitch / 2, angle + pitch / 2]) {
             const dx = Math.sin(edge);
             const dy = Math.cos(edge);
-            const distance = Math.min(halfWidth / Math.abs(dx), (dy >= 0 ? bottom : -top) / Math.abs(dy));
+            const distance = Math.min(
+                (dx >= 0 ? screenRight : -screenLeft) / Math.abs(dx),
+                (dy >= 0 ? bottom : -top) / Math.abs(dy));
             const x = dx * distance;
             const y = dy * distance;
             left = Math.min(left, x);
@@ -202,7 +230,7 @@ FocusScope {
             minY = Math.min(minY, y);
             maxY = Math.max(maxY, y);
         }
-        for (const x of [-halfWidth, halfWidth]) {
+        for (const x of [screenLeft, screenRight]) {
             for (const y of [top, bottom]) {
                 const difference = Math.atan2(x, y) - angle;
                 if (Math.cos(difference) >= Math.cos(pitch / 2)) {
@@ -213,9 +241,9 @@ FocusScope {
                 }
             }
         }
-        const x = Math.max(0, Math.floor(halfWidth + left));
-        const y = Math.max(0, Math.floor(pivotY + minY));
-        return Qt.rect(x, y, Math.ceil(halfWidth + right) - x, Math.ceil(pivotY + maxY) - y);
+        const x = Math.max(0, Math.floor(pivot.x + left));
+        const y = Math.max(0, Math.floor(pivot.y + minY));
+        return Qt.rect(x, y, Math.ceil(pivot.x + right) - x, Math.ceil(pivot.y + maxY) - y);
     }
 
     function flowerPath(size) {
@@ -341,6 +369,7 @@ FocusScope {
             return;
         }
         switch (event.key) {
+        case Qt.Key_Control: root.controlHeld = true; break;
         case Qt.Key_Left:
         case Qt.Key_Up: root.move(-1); break;
         case Qt.Key_Right:
@@ -363,6 +392,13 @@ FocusScope {
         }
         event.accepted = true;
     }
+    Keys.onReleased: event => {
+        if (event.key === Qt.Key_Control) {
+            root.controlHeld = false;
+            event.accepted = true;
+        }
+    }
+    onActiveFocusChanged: if (!activeFocus) controlHeld = false
 
     Item {
         anchors.fill: parent
@@ -388,7 +424,7 @@ FocusScope {
             fallbackColor: root.surface
             wallpaper: preview.status === Image.Ready ? preview : root.selectedTexture ?? preview
             viewport: root.viewport
-            pivotY: root.pivotY
+            pivot: root.pivot
             revealRadius: root.revealRadius
             opacity: root.inspecting || root.matches.length < 2 ? 1 : 0
             Behavior on opacity {
@@ -450,7 +486,7 @@ FocusScope {
                     fallbackColor: root.surface
                     wallpaper: root.textureFor(entry) ?? preview
                     viewport: root.viewport
-                    pivotY: root.pivotY
+                    pivot: root.pivot
                     revealRadius: root.revealRadius
                     angle: (entry - root.position) * root.pitch
                     halfSector: root.pitch / 2
@@ -464,9 +500,9 @@ FocusScope {
             wallpaper: preview.status === Image.Ready ? preview : root.selectedTexture ?? preview
             fallbackColor: root.surface
             viewport: root.viewport
-            pivotY: root.pivotY
+            pivot: root.pivot
             revealRadius: root.applyingPath && root.opened ? root.revealRadius : 0
-            angle: (root.selection - root.position) * root.pitch * (1 - root.fillProgress)
+            angle: root.applyingAngle
             halfSector: root.inspecting || root.matches.length === 1 ? Math.PI
                 : root.pitch / 2 + (Math.PI - root.pitch / 2) * root.fillProgress
         }
@@ -474,6 +510,11 @@ FocusScope {
         MouseArea {
             anchors.fill: parent
             enabled: root.opened && !root.browsing && !root.applyingPath
+            hoverEnabled: true
+            onPositionChanged: event => {
+                if (!pressed && !root.inspecting && (root.controlHeld || (event.modifiers & Qt.ControlModifier)))
+                    root.pointerOrigin = Qt.point(event.x, event.y);
+            }
             onWheel: event => {
                 if (root.matches.length < 2) return;
                 const pixels = event.pixelDelta.y || event.pixelDelta.x;
@@ -491,23 +532,28 @@ FocusScope {
                 }
                 event.accepted = true;
             }
-            onClicked: event => {
+            onReleased: event => {
+                if (!containsMouse) return;
                 root.forceActiveFocus();
                 if (root.inspecting) {
                     root.inspecting = false;
-                    return;
+                } else if (root.matches.length > 1) {
+                    // Pressing holds the origin so dragging across a wedge can still select it.
+                    const dx = event.x - root.pivot.x;
+                    const dy = event.y - root.pivot.y;
+                    if (Math.hypot(dx, dy) > root.flowerSize / 2) {
+                        const angle = Math.atan2(dx, dy);
+                        root.move(Math.round(root.position + angle / root.pitch) - root.centerEntryAt(0) - root.selection);
+                    }
                 }
-                if (root.matches.length < 2) return;
-                const angle = Math.atan2(event.x - width / 2, event.y - root.pivotY);
-                root.move(Math.round(root.position + angle / root.pitch) - root.selection);
             }
         }
 
         Item {
             id: counter
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: root.pivotY - height / 2
-            width: 64
+            x: root.pivot.x - width / 2
+            y: root.pivot.y - height / 2
+            width: root.flowerSize
             height: width
             opacity: (!root.inspecting || !root.opened || root.browsing)
                 ? Math.max(root.counterLead, Math.min(1, root.reveal * 5)) * (1 - root.fillProgress) : 0

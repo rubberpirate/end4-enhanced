@@ -5,7 +5,7 @@ ShaderEffect {
 
     required property Image wallpaper
     required property vector2d viewport
-    required property real pivotY
+    required property vector2d pivot
     required property real revealRadius
     required property color fallbackColor
     readonly property real imageReady: wallpaper.status === Image.Ready ? 1 : 0
@@ -19,6 +19,6 @@ ShaderEffect {
         viewport.y / Math.max(1, wallpaper.paintedHeight))
 
     // Qt keeps a shader cached by URL when Quickshell reloads. Bump the filename for uniform layout changes.
-    fragmentShader: Qt.resolvedUrl("shaders/wallpaper-slice-v2.frag.qsb")
+    fragmentShader: Qt.resolvedUrl("shaders/wallpaper-slice-v3.frag.qsb")
     visible: width > 0 && height > 0 && revealRadius > 0
 }

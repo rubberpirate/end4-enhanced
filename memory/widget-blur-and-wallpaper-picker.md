@@ -46,8 +46,8 @@ selection continues to use that picker directly.
 The fan reads the shared wallpaper model in its configured order and filters
 locally. It loads only twelve neighboring images at a reduced decode size and
 loads the selection at monitor resolution for Preview. The renderer uses
-`modules/ii/wallpaperSelector/shaders/wallpaper-slice-v2.frag.qsb`. After editing the shader,
-rebuild it with Qt's `qsb --glsl '100 es,120,150' --hlsl 50 --msl 12 -o wallpaper-slice-v2.frag.qsb wallpaper-slice-v2.frag`
+`modules/ii/wallpaperSelector/shaders/wallpaper-slice-v3.frag.qsb`. After editing the shader,
+rebuild it with Qt's `qsb --glsl '100 es,120,150' --hlsl 50 --msl 12 -o wallpaper-slice-v3.frag.qsb wallpaper-slice-v3.frag`
 from the shader directory.
 
 The fan shader samples each wallpaper in desktop coordinates using the same

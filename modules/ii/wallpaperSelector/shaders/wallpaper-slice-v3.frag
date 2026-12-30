@@ -10,7 +10,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 quadOrigin;
     vec2 quadSize;
     vec2 imageScale;
-    float pivotY;
+    vec2 pivot;
     float revealRadius;
     float angle;
     float halfSector;
@@ -22,7 +22,7 @@ layout(binding = 1) uniform sampler2D wallpaper;
 
 void main() {
     vec2 pixel = ubuf.quadOrigin + qt_TexCoord0 * ubuf.quadSize;
-    vec2 ray = pixel - vec2(ubuf.viewport.x * 0.5, ubuf.pivotY);
+    vec2 ray = pixel - ubuf.pivot;
     float revealEdge = ubuf.revealRadius - length(ray);
     if (revealEdge <= 0.0)
         discard;
